@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light palette, selected by AppThemeLight. -->
+    <color name="light_background">#F3F6FA</color>
+    <color name="light_surface">#FFFFFF</color>
+    <color name="light_surface_container">#FFFFFF</color>
+    <color name="light_surface_container_high">#E9EFF7</color>
+    <color name="light_primary">#1565C0</color>
+    <color name="light_on_primary">#FFFFFF</color>
+    <color name="light_primary_container">#D5E3FF</color>
+    <color name="light_on_primary_container">#0B3F7A</color>
+    <color name="light_on_surface">#171C23</color>
+    <color name="light_on_surface_variant">#5B6675</color>
+    <color name="light_outline">#7B8796</color>
+    <color name="light_error">#B3261E</color>
+    <color name="light_on_error">#FFFFFF</color>
+    <color name="light_error_container">#FCE8E6</color>
+    <color name="light_on_error_container">#7A1A15</color>
+    <color name="light_success_container">#DDF3E4</color>
+    <color name="light_on_success_container">#155C2C</color>
+    <color name="light_ripple">#14000000</color>
+
+    <!-- Dark palette, selected by AppThemeDark. -->
+    <color name="dark_background">#0F141A</color>
+    <color name="dark_surface">#141A21</color>
+    <color name="dark_surface_container">#1A222B</color>
+    <color name="dark_surface_container_high">#242D38</color>
+    <color name="dark_primary">#A9C7FF</color>
+    <color name="dark_on_primary">#00315D</color>
+    <color name="dark_primary_container">#1C436E</color>
+    <color name="dark_on_primary_container">#D6E4FF</color>
+    <color name="dark_on_surface">#E2E6EC</color>
+    <color name="dark_on_surface_variant">#AAB4C2</color>
+    <color name="dark_outline">#6F7B8A</color>
+    <color name="dark_error">#FFB4AB</color>
+    <color name="dark_on_error">#690005</color>
+    <color name="dark_error_container">#4D1F1C</color>
+    <color name="dark_on_error_container">#FFDAD6</color>
+    <color name="dark_success_container">#1B3A28</color>
+    <color name="dark_on_success_container">#AEF0C0</color>
+    <color name="dark_ripple">#26FFFFFF</color>
+
+    <!-- Launcher icon background stays blue in both themes. -->
+    <color name="ic_launcher_background">#1565C0</color>
+</resources>

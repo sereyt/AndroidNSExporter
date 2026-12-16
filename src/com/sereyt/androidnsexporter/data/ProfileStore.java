@@ -1,0 +1,226 @@
+package com.sereyt.androidnsexporter.data;
+
+import android.content.Context;
+
+import com.sereyt.androidnsexporter.core.DiagLog;
+import com.sereyt.androidnsexporter.core.Messages;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Stores all profiles in the app-private files directory. */
+public class ProfileStore {
+
+    private static final String FILE_NAME = "profiles.json";
+
+    private final Context context;
+    private final List<Profile> profiles = new ArrayList<>();
+    private String currentId = "";
+    private String loadError = "";
+
+    public ProfileStore(Context context) {
+        this.context = context.getApplicationContext();
+        load();
+    }
+
+    private void load() {
+        File file = new File(context.getFilesDir(), FILE_NAME);
+        if (!file.exists()) {
+            return;
+        }
+        try {
+            String text = readFile(file);
+            JSONObject root = new JSONObject(text);
+            currentId = root.optString("currentProfileId", "");
+            JSONArray arr = root.optJSONArray("profiles");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o != null) {
+                        profiles.add(Profile.fromJson(o));
+                    }
+                }
+            }
+            if (currentId.isEmpty() || findById(currentId) == null) {
+                currentId = profiles.isEmpty() ? "" : profiles.get(0).id;
+            }
+        } catch (Exception e) {
+            loadError = Messages.get("store_load_failed", "Could not read profiles");
+            // Do not log the exception text or the file contents: the profile
+            // file contains credentials and a JSON parse error can echo them.
+            DiagLog.error("Profile store load failed (profile file is unreadable)");
+            profiles.clear();
+            currentId = "";
+        }
+    }
+
+    public String getLoadError() {
+        return loadError;
+    }
+
+    public List<Profile> getProfiles() {
+        return new ArrayList<>(profiles);
+    }
+
+    public Profile findById(String id) {
+        if (id == null) {
+            return null;
+        }
+        for (Profile p : profiles) {
+            if (id.equals(p.id)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    public Profile getCurrent() {
+        Profile p = findById(currentId);
+        if (p == null && !profiles.isEmpty()) {
+            p = profiles.get(0);
+        }
+        return p;
+    }
+
+    public String getCurrentId() {
+        Profile p = getCurrent();
+        return p == null ? "" : p.id;
+    }
+
+    public boolean isEmpty() {
+        return profiles.isEmpty();
+    }
+
+    public void setCurrent(String id) throws IOException {
+        if (findById(id) == null) {
+            throw new IOException(Messages.get("store_profile_not_found", "Profile not found"));
+        }
+        currentId = id;
+        save();
+    }
+
+    public void addOrUpdate(Profile profile) throws IOException {
+        if (profile == null) {
+            throw new IOException(Messages.get("store_empty_profile", "Empty profile"));
+        }
+        if (profile.id == null || profile.id.isEmpty()) {
+            profile.id = Profile.newProfile().id;
+        }
+        boolean found = false;
+        for (int i = 0; i < profiles.size(); i++) {
+            if (profiles.get(i).id.equals(profile.id)) {
+                profiles.set(i, profile);
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            profiles.add(profile);
+        }
+        if (currentId.isEmpty() || findById(currentId) == null) {
+            currentId = profile.id;
+        }
+        save();
+    }
+
+    public void delete(String id) throws IOException {
+        for (int i = profiles.size() - 1; i >= 0; i--) {
+            if (profiles.get(i).id.equals(id)) {
+                profiles.remove(i);
+            }
+        }
+        if (id != null && id.equals(currentId)) {
+            currentId = profiles.isEmpty() ? "" : profiles.get(0).id;
+        }
+        save();
+    }
+
+    public boolean nameTaken(String name, String exceptId) {
+        if (name == null) {
+            return false;
+        }
+        String candidate = name.trim();
+        for (Profile p : profiles) {
+            if (exceptId != null && exceptId.equals(p.id)) {
+                continue;
+            }
+            if (p.name != null && p.name.trim().equalsIgnoreCase(candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void save() throws IOException {
+        JSONObject root = new JSONObject();
+        try {
+            root.put("currentProfileId", currentId == null ? "" : currentId);
+            JSONArray arr = new JSONArray();
+            for (Profile p : profiles) {
+                arr.put(p.toJson());
+            }
+            root.put("profiles", arr);
+        } catch (Exception e) {
+            throw new IOException(Messages.get("store_save_failed", "Could not save profiles"));
+        }
+        File file = new File(context.getFilesDir(), FILE_NAME);
+        File tmp = new File(context.getFilesDir(), FILE_NAME + ".tmp");
+        FileOutputStream out = null;
+        try {
+            out = new FileOutputStream(tmp);
+            out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+            out.flush();
+        } finally {
+            if (out != null) {
+                out.close();
+            }
+        }
+        // On Android/Linux renameTo replaces an existing target atomically,
+        // so there is no window in which the profile file is missing.
+        if (!tmp.renameTo(file)) {
+            // Last-resort direct write so data is not lost.
+            FileOutputStream direct = null;
+            try {
+                direct = new FileOutputStream(file);
+                direct.write(root.toString().getBytes(StandardCharsets.UTF_8));
+                direct.flush();
+            } finally {
+                if (direct != null) {
+                    direct.close();
+                }
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+        }
+        // Keep the file owner-only where the filesystem supports it.
+        try {
+            file.setReadable(true, true);
+            file.setWritable(true, true);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String readFile(File file) throws IOException {
+        FileInputStream in = new FileInputStream(file);
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                out.write(buf, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } finally {
+            in.close();
+        }
+    }
+}

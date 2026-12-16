@@ -1,0 +1,23 @@
+# Build outputs
+build/
+dist/
+
+# Signed artifacts
+*.apk
+*.idsig
+
+# Signing material
+*.p12
+*.keystore
+*.jks
+*.storepass
+*.keypass
+
+# Test-only dependency (JSON-java license is not GPL-compatible)
+tools/lib/*.jar
+
+# IDE / local configuration
+.idea/
+*.iml
+local.properties
+.DS_Store
