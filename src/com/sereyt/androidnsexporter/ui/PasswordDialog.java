@@ -71,6 +71,10 @@ public final class PasswordDialog {
                             password.setError(context.getString(R.string.password_empty));
                             return;
                         }
+                        if (export && value.length() < 8) {
+                            password.setError(context.getString(R.string.password_min_length));
+                            return;
+                        }
                         if (confirm != null) {
                             String repeated = confirm.getText().toString();
                             if (!value.equals(repeated)) {

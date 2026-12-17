@@ -79,6 +79,12 @@ follows below.
   Если заданы оба секрета, приоритет у `apiSecret` — как в исходном проекте.
   При HTTP 401 JWT перевыпускается один раз, и идемпотентный GET повторяется;
   повторный 401 останавливает экспорт.
+- Редиректы: без изменения хоста и без понижения https→http следуются
+  `301/302/303/307/308` (до 3 переходов), включая `http→https`; для POST
+  тело отправляется повторно. Перенаправление на другой хост не выполняется.
+- Nightscout GET один раз повторяется при `408/429/5xx` и сетевом сбое
+  (пауза 500 мс). POST-импорт LibreView автоматически не повторяется, чтобы
+  не продублировать импорт.
 - Диагностический лог: приложение пишет в закрытый файл версию, модель телефона,
   версию Android, хост Nightscout, диапазон дат, параметры экспорта, этапы,
   счётчики, коды и тексты ошибок. Пароли, токены, API-секреты и email
@@ -86,6 +92,11 @@ follows below.
   Маскируются также короткие секреты (от 1 символа); кэш секретов — до 256.
   Ответы Nightscout/LibreView ограничены 32 МБ; слишком большой ответ
   останавливает экспорт с понятной ошибкой.
+- Пароль нового экспорта настроек должен быть не короче 8 символов; старые
+  файлы с коротким паролем по-прежнему импортируются. Устаревший открытый
+  формат `androidnsexporter-settings` больше не принимается.
+- Записи Nightscout с `sgv <= 0` пропускаются (в Go-оригинале они попадают
+  в экспорт с `lowOutOfRange`); это осознанное отличие.
 - Необработанные исключения (падения) тоже попадают в лог.
 - Обработка HTTP-ошибок Nightscout и LibreView: статус, endpoint и очищенный
   фрагмент ответа (без HTML) пишутся в лог; экспорт останавливается на первой
@@ -190,10 +201,10 @@ Go-версия просто читает готовое значение из �
 Результат:
 
 ```
-dist/AndroidNSExporter-0.9.3.apk
+dist/AndroidNSExporter-0.9.4.apk
 ```
 
-Пакет: `com.sereyt.androidnsexporter`, version 0.9.3, minSdk 26, targetSdk 36.
+Пакет: `com.sereyt.androidnsexporter`, version 0.9.4, minSdk 26, targetSdk 36.
 
 Структура:
 
@@ -326,7 +337,7 @@ email, `uniqueIdentifier`, имён профилей, request-тел и успе
 
 ## Передача другу
 
-Отправьте другу APK `AndroidNSExporter-0.9.3.apk`. Он устанавливает его вручную
+Отправьте другу APK `AndroidNSExporter-0.9.4.apk`. Он устанавливает его вручную
 (разрешив установку из неизвестного источника), при первом запуске выбирает
 язык, а затем создаёт собственный профиль: токены и пароли в APK не вшиты и
 друг вводит свои. Профили, логи и настройки хранятся только на его телефоне.
@@ -341,13 +352,14 @@ email, `uniqueIdentifier`, имён профилей, request-тел и успе
 приложения», просматривает лог и нажимает «Поделиться логом». Лог можно
 отправить в мессенджере или почтой; после просмотра его можно очистить.
 
-Версия 0.9.3 подписана тем же ключом, что и 0.9.2/0.9.1/0.9.0/0.8.0/0.7.0/0.6.0/0.5.0/0.4.0/0.3.0/0.2.0/0.1.0,
+Версия 0.9.4 подписана тем же ключом, что и 0.9.3/0.9.2/0.9.1/0.9.0/0.8.0/0.7.0/0.6.0/0.5.0/0.4.0/0.3.0/0.2.0/0.1.0,
 поэтому обновляется поверх них без потери профилей.
 
 ## Проверка ядра
 
 GitHub Actions запускает JVM-тесты на каждый push/PR (`.github/workflows/tests.yml`),
-включая перевыпуск JWT после 401 и проверку лимита размера ответа.
+включая перевыпуск JWT после 401, повтор при 502, редирект и лимит размера
+ответа.
 
 `tools/CoreSmokeTest.java` запускает тот же `ExportEngine` на JVM. Все
 подключения берутся из переменных окружения; никакие секреты в репозитории не
@@ -361,10 +373,15 @@ GitHub Actions запускает JVM-тесты на каждый push/PR (`.gi
 `tools/ValidationSmokeTest.java` проверяет верхнюю границу таймаутов и
 структурированную классификацию ошибки валидации.
 
+`tools/PureLogicSmokeTest.java` проверяет `TimeUtil.parseTimestamp`, `HttpText`,
+границы `Transform` 40/400, `recordNumber`, инсулин и даунсэмплинг на границах
+чанков через `Downsample`.
+
 Для проверки HTTP-ошибок используется `MOCK_ERROR` у mock-сервера:
 `ns_entries_502`, `ns_treatments_503`, `lv_auth_502`, `lv_import_503`,
 `lv_auth_reason`, `lv_auth_wrong_device`, `lv_import_no_result`,
-`ns_entries_401_once`, `ns_entries_too_large`. При успешном прогоне `CoreSmokeTest` печатает `message=` с
+`ns_entries_401_once`, `ns_entries_502_once`, `ns_entries_redirect_once`,
+`ns_entries_too_large`. При успешном прогоне `CoreSmokeTest` печатает `message=` с
 короткой причиной, а в `DIAG_LOG` видны HTTP-статус, endpoint, очищенное тело
 ошибки и строка `Export stopped`; сырого HTML в логе и сообщении нет.
 
@@ -379,13 +396,16 @@ MOCK_MODE=full CAPTURE_PATH=/tmp/lv_payload.json node mock-server.js &
 cd ..
 javac -cp tools/lib/json-20240303.jar -d /tmp/nstest \
   $(find src/com/sereyt/androidnsexporter/core -name '*.java') \
+  src/com/sereyt/androidnsexporter/BuildInfo.java \
   src/com/sereyt/androidnsexporter/data/Profile.java \
   src/com/sereyt/androidnsexporter/data/SettingsTransfer.java \
   tools/CoreSmokeTest.java tools/DiagLogSmokeTest.java \
-  tools/SettingsTransferSmokeTest.java tools/ValidationSmokeTest.java
+  tools/SettingsTransferSmokeTest.java tools/ValidationSmokeTest.java \
+            tools/PureLogicSmokeTest.java
 ASSERT_COUNTS=1 java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest
 java -cp /tmp/nstest:tools/lib/json-20240303.jar DiagLogSmokeTest
-java -cp /tmp/nstest:tools/lib/json-20240303.jar SettingsTransferSmokeTest
+java -cp /tmp/nstest:tools/lib/json-20240303.jar com.sereyt.androidnsexporter.data.SettingsTransferSmokeTest
+java -cp /tmp/nstest:tools/lib/json-20240303.jar PureLogicSmokeTest
 java -cp /tmp/nstest:tools/lib/json-20240303.jar ValidationSmokeTest
 ```
 
@@ -450,14 +470,18 @@ keystore. Если он потеряется, обновить приложен�
   основной экспорт можно расширить отдельно.
 - Нет dry-run и выгрузки графиков.
 - Нет шифрования локальных секретов (см. выше).
+- Версия задаётся одним файлом `version.txt` (имя и код); `build.sh` подставляет
+  её в манифест через aapt2 и генерирует `BuildInfo` для `User-Agent`.
 - В этой среде нет Android-эмулятора, поэтому интерфейс проверялся статически
   (сборка, aapt2, d8, apksigner, zipalign), через JVM-тест ядра и по
   присланному скриншоту реального экрана; реальный экспорт на телефоне прошёл
   успешно, данные появились в LibreView.
 - Нет проверки обновлений и миграции старых версий приложения.
-- Экспорт выполняется в процессе приложения; при убийстве процесса он
-  прерывается, курсор не сдвигается. Статический guard предотвращает только
-  параллельный экспорт при пересоздании Activity; foreground service пока нет.
+- На время экспорта запускается foreground service, который снижает риск
+  убийства процесса при уходе в фон. Если процесс всё же убит (OOM/force-stop),
+  экспорт прерывается, курсор не сдвигается; восстановления незавершённого
+  экспорта нет. Статический guard предотвращает параллельный экспорт при
+  пересоздании Activity.
 
 
 ## Лицензия

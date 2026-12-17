@@ -580,11 +580,6 @@ public class MainActivity extends ThemedActivity {
                 + ", minInterval=" + current.minIntervalSec);
 
         DeviceInfo.fill(current);
-        try {
-            store.addOrUpdate(current);
-        } catch (IOException e) {
-            DiagLog.error("Could not persist device fields before export", e);
-        }
 
         final long fromMs = fromCal.getTimeInMillis();
         final long toMs = toCal.getTimeInMillis();
@@ -595,12 +590,22 @@ public class MainActivity extends ThemedActivity {
         setExporting(true);
         showStatus(R.drawable.bg_card, R.attr.colorOnSurface,
                 getString(R.string.main_export_started), true);
+        try {
+            ExportService.start(appContext);
+        } catch (RuntimeException e) {
+            DiagLog.error("Could not start export foreground service", e);
+        }
 
         try {
             executor.execute(new Runnable() {
                 @Override
                 public void run() {
                     try {
+                    try {
+                        new ProfileStore(appContext).addOrUpdate(exportProfile);
+                    } catch (Exception e) {
+                        DiagLog.error("Could not persist device fields before export", e);
+                    }
                     final ExportEngine.Result result = ExportEngine.run(
                         exportProfile, fromMs, toMs, new ExportEngine.Listener() {
                             @Override
@@ -647,11 +652,20 @@ public class MainActivity extends ThemedActivity {
                         }
                     });
                 } finally {
+                    try {
+                        ExportService.stop(appContext);
+                    } catch (RuntimeException e) {
+                        DiagLog.warn("Could not stop export foreground service");
+                    }
                     ExportGuard.end();
                 }
                 }
             });
         } catch (RuntimeException e) {
+            try {
+                ExportService.stop(appContext);
+            } catch (RuntimeException ignored) {
+            }
             ExportGuard.end();
             setExporting(false);
             DiagLog.error("Could not start export", e);

@@ -259,4 +259,7 @@
     <string name="crypto_decrypting">Расшыфроўка налад…</string>
     <string name="core_ns_response_too_large">Nightscout: занадта вялікі адказ</string>
     <string name="core_lv_response_too_large">LibreView: занадта вялікі адказ</string>
+    <string name="password_min_length">Пароль павінен быць не карацей за 8 сімвалаў</string>
+    <string name="core_ns_too_many_redirects">Nightscout: занадта шмат перанакіраванняў</string>
+    <string name="core_lv_too_many_redirects">LibreView: занадта шмат перанакіраванняў</string>
 </resources>

@@ -93,13 +93,14 @@ public final class HttpText {
         String text = html.replaceAll("(?is)<script.*?</script>", " ")
                 .replaceAll("(?is)<style.*?</style>", " ")
                 .replaceAll("(?s)<[^>]+>", " ");
+        // Decode &amp; last so "&amp;lt;" does not turn into "<".
         return text.replace("&nbsp;", " ")
-                .replace("&amp;", "&")
                 .replace("&lt;", "<")
                 .replace("&gt;", ">")
                 .replace("&quot;", "\"")
                 .replace("&#39;", "'")
-                .replace("&#x27;", "'");
+                .replace("&#x27;", "'")
+                .replace("&amp;", "&");
     }
 
     private static String collapse(String text) {

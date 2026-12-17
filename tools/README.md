@@ -18,7 +18,12 @@ classes.
 `CoreSmokeTest` also uses `MOCK_ERROR` modes for HTTP-error checks:
 `ns_entries_502`, `ns_treatments_503`, `lv_auth_502`, `lv_import_503`,
 `lv_auth_reason`, `lv_auth_wrong_device`, `lv_import_no_result`,
-`ns_entries_401_once`, `ns_entries_too_large`.
+`ns_entries_401_once`, `ns_entries_502_once`, `ns_entries_redirect_once`,
+`ns_entries_too_large`.
 
 `ValidationSmokeTest` checks the timeout bound and the structured validation
 classification.
+
+`PureLogicSmokeTest` covers `TimeUtil.parseTimestamp`, `HttpText`, the 40/400
+`Transform` boundaries, `recordNumber`, insulin type and cross-chunk
+downsampling via `Downsample`.

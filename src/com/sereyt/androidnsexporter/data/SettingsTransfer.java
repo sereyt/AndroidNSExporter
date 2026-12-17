@@ -38,7 +38,7 @@ public final class SettingsTransfer {
     private SettingsTransfer() {
     }
 
-    public static String toJson(List<Profile> profiles, String currentProfileId) throws Exception {
+    static String toJson(List<Profile> profiles, String currentProfileId) throws Exception {
         JSONObject root = new JSONObject();
         root.put("app", APP_NAME);
         root.put("format", FORMAT);
@@ -61,6 +61,10 @@ public final class SettingsTransfer {
         if (password == null || password.isEmpty()) {
             throw new IllegalArgumentException(Messages.get("transfer_password_required",
                     "Enter a password"));
+        }
+        if (password.length() < 8) {
+            throw new IllegalArgumentException(Messages.get("password_min_length",
+                    "Password must be at least 8 characters"));
         }
         try {
             String plaintext = toJson(profiles, currentProfileId);
@@ -162,7 +166,7 @@ public final class SettingsTransfer {
         }
     }
 
-    public static ImportData parse(String text) {
+    static ImportData parse(String text) {
         JSONObject root;
         try {
             root = new JSONObject(text);
@@ -171,7 +175,7 @@ public final class SettingsTransfer {
                     "The file is not a valid AndroidNSExporter settings export"));
         }
         String format = root.optString("format", "");
-        if (!FORMAT.equals(format) && !"androidnsexporter-settings".equals(format)) {
+        if (!FORMAT.equals(format)) {
             throw new IllegalArgumentException(Messages.get("transfer_invalid_format",
                     "The file is not an AndroidNSExporter settings export"));
         }

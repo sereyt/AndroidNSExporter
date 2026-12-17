@@ -15,6 +15,8 @@ const CAPTURE = process.env.CAPTURE_PATH || '/tmp/lv_payload.json';
 const BASE = Date.parse(process.env.MOCK_BASE || '2026-12-01T00:00:00Z');
 const DAYS = Number(process.env.MOCK_DAYS || 5);
 let nsEntriesRejectedOnce = false;
+let nsEntries502Once = false;
+let nsEntriesRedirectedOnce = false;
 
 const entries = [];
 for (let i = 0; i <= DAYS * 24 * 60; i++) {
@@ -178,6 +180,17 @@ const server = http.createServer((req, res) => {
         if (ERROR === 'ns_entries_401_once' && !nsEntriesRejectedOnce) {
             nsEntriesRejectedOnce = true;
             send(res, 401, { message: 'Unauthorized (simulated expired JWT)' });
+            return;
+        }
+        if (ERROR === 'ns_entries_502_once' && !nsEntries502Once) {
+            nsEntries502Once = true;
+            sendHtml(res, 502, '502 Bad Gateway', 'mock transient failure');
+            return;
+        }
+        if (ERROR === 'ns_entries_redirect_once' && !nsEntriesRedirectedOnce) {
+            nsEntriesRedirectedOnce = true;
+            res.writeHead(301, { 'Location': '/api/v1/entries/sgv.json' + u.search });
+            res.end();
             return;
         }
         if (!authOk(req)) {

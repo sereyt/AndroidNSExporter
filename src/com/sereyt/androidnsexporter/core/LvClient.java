@@ -1,5 +1,7 @@
 package com.sereyt.androidnsexporter.core;
 
+import com.sereyt.androidnsexporter.BuildInfo;
+
 import com.sereyt.androidnsexporter.data.Profile;
 
 import org.json.JSONObject;
@@ -19,7 +21,6 @@ import java.nio.charset.StandardCharsets;
  */
 public class LvClient {
 
-    private static final String USER_AGENT = "AndroidNSExporter/0.1.0";
 
     private final Profile profile;
     private final String baseUrl;
@@ -165,6 +166,7 @@ public class LvClient {
         return response;
     }
 
+
     private HttpResult post(String path, JSONObject body) throws ExportException {
         byte[] bytes;
         try {
@@ -173,48 +175,68 @@ public class LvClient {
             throw fail(ExportException.Kind.OTHER, 0, Messages.get("core_lv_request_failed",
                     "LibreView: could not build the request"));
         }
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) new URL(baseUrl + path).openConnection();
-            conn.setConnectTimeout(timeoutMs);
-            conn.setReadTimeout(timeoutMs);
-            conn.setRequestMethod("POST");
-            conn.setDoOutput(true);
-            conn.setUseCaches(false);
-            conn.setFixedLengthStreamingMode(bytes.length);
-            conn.setRequestProperty("Content-Type", "application/json");
-            conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", USER_AGENT);
-            OutputStream out = conn.getOutputStream();
+        String currentUrl = baseUrl + path;
+        int redirects = 0;
+        while (true) {
+            HttpURLConnection conn = null;
             try {
-                out.write(bytes);
-                out.flush();
+                conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                conn.setConnectTimeout(timeoutMs);
+                conn.setReadTimeout(timeoutMs);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setUseCaches(false);
+                conn.setInstanceFollowRedirects(false);
+                conn.setFixedLengthStreamingMode(bytes.length);
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("Accept", "application/json");
+                conn.setRequestProperty("User-Agent", BuildInfo.USER_AGENT);
+                OutputStream out = conn.getOutputStream();
+                try {
+                    out.write(bytes);
+                    out.flush();
+                } finally {
+                    out.close();
+                }
+                int code = conn.getResponseCode();
+                String location = conn.getHeaderField("Location");
+                if (HttpRedirect.isRedirect(code) && location != null) {
+                    String next = HttpRedirect.resolve(currentUrl, location);
+                    if (next != null) {
+                        if (++redirects > 3) {
+                            throw fail(ExportException.Kind.HTTP, code, Messages.get(
+                                    "core_lv_too_many_redirects",
+                                    "LibreView: too many redirects"));
+                        }
+                        DiagLog.info("LibreView: redirect " + code + " to " + next);
+                        currentUrl = next;
+                        continue;
+                    }
+                }
+                InputStream stream = code >= 200 && code < 400
+                        ? conn.getInputStream() : conn.getErrorStream();
+                String responseBody = readFully(stream);
+                if (code >= 200 && code < 300) {
+                    DiagLog.info("LibreView: POST " + path + " -> HTTP " + code
+                            + " (" + responseBody.length() + " bytes)");
+                } else {
+                    DiagLog.error("LibreView: POST " + path + " -> HTTP " + code
+                            + (responseBody.isEmpty() ? ""
+                            : " | " + HttpText.excerpt(responseBody, 1000)));
+                }
+                return new HttpResult(code, responseBody);
+            } catch (ResponseTooLargeException e) {
+                DiagLog.error("LibreView: response too large for " + path);
+                throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get(
+                        "core_lv_response_too_large", "LibreView: response is too large"));
+            } catch (IOException e) {
+                DiagLog.error("LibreView: network error for " + path + ": " + safeMessage(e));
+                throw fail(ExportException.Kind.NETWORK, 0, Messages.get("core_lv_network_error",
+                        "LibreView: network error: %s", safeMessage(e)));
             } finally {
-                out.close();
-            }
-            int code = conn.getResponseCode();
-            InputStream stream = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
-            String responseBody = readFully(stream);
-            if (code >= 200 && code < 300) {
-                DiagLog.info("LibreView: POST " + path + " -> HTTP " + code
-                        + " (" + responseBody.length() + " bytes)");
-            } else {
-                DiagLog.error("LibreView: POST " + path + " -> HTTP " + code
-                        + (responseBody.isEmpty() ? ""
-                        : " | " + HttpText.excerpt(responseBody, 1000)));
-            }
-            return new HttpResult(code, responseBody);
-        } catch (ResponseTooLargeException e) {
-            DiagLog.error("LibreView: response too large for " + path);
-            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get(
-                    "core_lv_response_too_large", "LibreView: response is too large"));
-        } catch (IOException e) {
-            DiagLog.error("LibreView: network error for " + path + ": " + safeMessage(e));
-            throw fail(ExportException.Kind.NETWORK, 0, Messages.get("core_lv_network_error",
-                    "LibreView: network error: %s", safeMessage(e)));
-        } finally {
-            if (conn != null) {
-                conn.disconnect();
+                if (conn != null) {
+                    conn.disconnect();
+                }
             }
         }
     }

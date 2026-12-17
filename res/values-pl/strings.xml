@@ -259,4 +259,7 @@
     <string name="crypto_decrypting">Odszyfrowywanie ustawień…</string>
     <string name="core_ns_response_too_large">Nightscout: odpowiedź jest zbyt duża</string>
     <string name="core_lv_response_too_large">LibreView: odpowiedź jest zbyt duża</string>
+    <string name="password_min_length">Hasło musi mieć co najmniej 8 znaków</string>
+    <string name="core_ns_too_many_redirects">Nightscout: zbyt wiele przekierowań</string>
+    <string name="core_lv_too_many_redirects">LibreView: zbyt wiele przekierowań</string>
 </resources>

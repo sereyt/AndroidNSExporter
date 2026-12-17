@@ -13,6 +13,8 @@ public final class AndroidMessages implements Messages.Provider {
 
     private final Context context;
     private final Map<String, Integer> ids = new HashMap<>();
+    private Context localized;
+    private String localizedLanguage = "";
 
     public AndroidMessages(Context context) {
         this.context = context.getApplicationContext();
@@ -34,8 +36,16 @@ public final class AndroidMessages implements Messages.Provider {
             return "";
         }
         try {
-            Context localized = LanguageManager.wrap(context);
-            return localized.getString(id, args);
+            String language = LanguageManager.getEffectiveLanguage(context);
+            Context textContext;
+            synchronized (ids) {
+                if (localized == null || !language.equals(localizedLanguage)) {
+                    localized = LanguageManager.wrap(context);
+                    localizedLanguage = language;
+                }
+                textContext = localized;
+            }
+            return textContext.getString(id, args);
         } catch (Exception e) {
             return "";
         }

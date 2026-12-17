@@ -32,6 +32,8 @@ public class GlucoseEntry {
         }
 
         double sgv = o.optDouble("sgv", Double.NaN);
+        // Android intentionally ignores non-positive sgv records. The Go
+        // reference exports them with lowOutOfRange; documented in README.
         if (Double.isNaN(sgv) || sgv <= 0) {
             return null;
         }

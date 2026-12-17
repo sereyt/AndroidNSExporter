@@ -222,8 +222,7 @@ public final class ExportEngine {
 
     private static void fetchGlucose(NsClient ns, Profile p, long fromMs, long toMs,
                                      List<GlucoseEntry> out, Listener listener) throws ExportException {
-        long minIntervalMs = Math.max(1, p.minIntervalSec) * 1000L;
-        long lastKept = 0;
+        Downsample downsample = new Downsample(Math.max(1, p.minIntervalSec) * 1000L);
         long span = toMs - fromMs + 1;
         int totalChunks = (int) ((span + CHUNK_MS - 1) / CHUNK_MS);
         if (totalChunks < 1) {
@@ -257,12 +256,8 @@ public final class ExportEngine {
                 }
             });
             for (GlucoseEntry e : chunk) {
-                if (lastKept == 0) {
+                if (downsample.keep(e.timestampMs)) {
                     out.add(e);
-                    lastKept = e.timestampMs;
-                } else if (Math.abs(e.timestampMs - lastKept) > minIntervalMs) {
-                    out.add(e);
-                    lastKept = e.timestampMs;
                 }
             }
             if (chunkStart <= fromMs) {

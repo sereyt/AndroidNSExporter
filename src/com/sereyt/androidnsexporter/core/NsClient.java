@@ -1,5 +1,7 @@
 package com.sereyt.androidnsexporter.core;
 
+import com.sereyt.androidnsexporter.BuildInfo;
+
 import com.sereyt.androidnsexporter.data.Profile;
 
 import org.json.JSONArray;
@@ -26,7 +28,6 @@ import java.security.MessageDigest;
 public class NsClient {
 
     private static final String COUNT = "131072";
-    private static final String USER_AGENT = "AndroidNSExporter/0.1.0";
 
     private final String baseUrl;
     private final int timeoutMs;
@@ -126,54 +127,96 @@ public class NsClient {
         }
     }
 
+    private static final long RETRY_DELAY_MS = 500L;
+
     private HttpResult get(String url, boolean withAuth) throws ExportException {
-        HttpURLConnection conn = null;
-        try {
-            String auth = null;
-            if (withAuth) {
-                if (!apiSecretHeader.isEmpty()) {
-                    auth = null;
-                } else if (!apiToken.isEmpty()) {
-                    auth = "Bearer " + jwt();
+        boolean useSecret = withAuth && !apiSecretHeader.isEmpty();
+        String authorization = null;
+        if (withAuth && !useSecret && !apiToken.isEmpty()) {
+            authorization = "Bearer " + jwt();
+        }
+        String currentUrl = url;
+        int retries = 0;
+        int redirects = 0;
+        while (true) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                conn.setConnectTimeout(timeoutMs);
+                conn.setReadTimeout(timeoutMs);
+                conn.setRequestMethod("GET");
+                conn.setUseCaches(false);
+                conn.setInstanceFollowRedirects(false);
+                conn.setRequestProperty("Accept", "application/json");
+                conn.setRequestProperty("User-Agent", BuildInfo.USER_AGENT);
+                if (useSecret) {
+                    conn.setRequestProperty("api-secret", apiSecretHeader);
+                } else if (authorization != null) {
+                    conn.setRequestProperty("Authorization", authorization);
+                }
+                int code = conn.getResponseCode();
+                String location = conn.getHeaderField("Location");
+                if (HttpRedirect.isRedirect(code) && location != null) {
+                    String next = HttpRedirect.resolve(currentUrl, location);
+                    if (next != null) {
+                        if (++redirects > 3) {
+                            throw fail(ExportException.Kind.HTTP, code, Messages.get(
+                                    "core_ns_too_many_redirects",
+                                    "Nightscout: too many redirects"));
+                        }
+                        DiagLog.info("Nightscout: redirect " + code + " to " + safePath(next));
+                        currentUrl = next;
+                        continue;
+                    }
+                }
+                InputStream stream = code >= 200 && code < 400
+                        ? conn.getInputStream() : conn.getErrorStream();
+                String body = readFully(stream);
+                String path = safePath(currentUrl);
+                if (code >= 200 && code < 300) {
+                    DiagLog.info("Nightscout: GET " + path + " -> HTTP " + code
+                            + " (" + body.length() + " bytes)");
+                } else {
+                    DiagLog.error("Nightscout: GET " + path + " -> HTTP " + code
+                            + (body.isEmpty() ? "" : " | " + HttpText.excerpt(body, 1000)));
+                }
+                if ((code == 408 || code == 429 || code >= 500) && retries < 1) {
+                    retries++;
+                    DiagLog.warn("Nightscout: GET " + path + " -> HTTP " + code
+                            + "; retrying once");
+                    pause();
+                    continue;
+                }
+                return new HttpResult(code, body);
+            } catch (ResponseTooLargeException e) {
+                DiagLog.error("Nightscout: response too large for " + safePath(currentUrl));
+                throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get(
+                        "core_ns_response_too_large", "Nightscout: response is too large"));
+            } catch (IOException e) {
+                if (retries < 1) {
+                    retries++;
+                    DiagLog.warn("Nightscout: network error for " + safePath(currentUrl)
+                            + ": " + safeMessage(e) + "; retrying once");
+                    pause();
+                    continue;
+                }
+                DiagLog.error("Nightscout: network error for " + safePath(currentUrl)
+                        + ": " + safeMessage(e));
+                throw fail(ExportException.Kind.NETWORK, 0, Messages.get("core_ns_network_error",
+                        "Nightscout: network error: %s", safeMessage(e)));
+            } finally {
+                if (conn != null) {
+                    conn.disconnect();
                 }
             }
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(timeoutMs);
-            conn.setReadTimeout(timeoutMs);
-            conn.setRequestMethod("GET");
-            conn.setUseCaches(false);
-            conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", USER_AGENT);
-            if (withAuth && !apiSecretHeader.isEmpty()) {
-                conn.setRequestProperty("api-secret", apiSecretHeader);
-            } else if (auth != null) {
-                conn.setRequestProperty("Authorization", auth);
-            }
-            int code = conn.getResponseCode();
-            InputStream stream = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
-            String body = readFully(stream);
-            String path = safePath(url);
-            if (code >= 200 && code < 300) {
-                DiagLog.info("Nightscout: GET " + path + " -> HTTP " + code
-                        + " (" + body.length() + " bytes)");
-            } else {
-                DiagLog.error("Nightscout: GET " + path + " -> HTTP " + code
-                        + (body.isEmpty() ? "" : " | " + HttpText.excerpt(body, 1000)));
-            }
-            return new HttpResult(code, body);
-        } catch (ResponseTooLargeException e) {
-            DiagLog.error("Nightscout: response too large for " + safePath(url));
-            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get(
-                    "core_ns_response_too_large", "Nightscout: response is too large"));
-        } catch (IOException e) {
-            DiagLog.error("Nightscout: network error for " + safePath(url)
-                    + ": " + safeMessage(e));
-            throw fail(ExportException.Kind.NETWORK, 0, Messages.get("core_ns_network_error",
-                    "Nightscout: network error: %s", safeMessage(e)));
-        } finally {
-            if (conn != null) {
-                conn.disconnect();
-            }
+        }
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(RETRY_DELAY_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

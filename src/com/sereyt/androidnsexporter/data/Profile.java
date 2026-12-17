@@ -1,5 +1,6 @@
 package com.sereyt.androidnsexporter.data;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Locale;
@@ -68,46 +69,42 @@ public class Profile {
         return p;
     }
 
-    public JSONObject toJson() {
+    public JSONObject toJson() throws JSONException {
         JSONObject o = new JSONObject();
-        try {
-            o.put("id", id);
-            o.put("name", name);
-            o.put("nsUrl", nsUrl);
-            o.put("nsApiToken", nsApiToken);
-            o.put("nsApiSecret", nsApiSecret);
-            o.put("nsTimeoutSec", nsTimeoutSec);
-            o.put("lvUsername", lvUsername);
-            o.put("lvPassword", lvPassword);
-            o.put("lvEndpoint", lvEndpoint);
-            o.put("lvCulture", lvCulture);
-            o.put("lvDomain", lvDomain);
-            o.put("lvGatewayType", lvGatewayType);
-            o.put("lvUom", lvUom);
-            o.put("lvTimeoutSec", lvTimeoutSec);
-            o.put("setDevice", setDevice);
-            o.put("firmwareVersion", firmwareVersion);
-            o.put("hardwareDescriptor", hardwareDescriptor);
-            o.put("hardwareName", hardwareName);
-            o.put("osType", osType);
-            o.put("osVersion", osVersion);
-            o.put("modelName", modelName);
-            o.put("uniqueIdentifier", uniqueIdentifier);
-            o.put("selectedLanguage", selectedLanguage);
-            o.put("selectedTimeFormat", selectedTimeFormat);
-            o.put("selectedCarbType", selectedCarbType);
-            o.put("targetLow", targetLow);
-            o.put("targetHigh", targetHigh);
-            o.put("scanFrequencyMin", scanFrequencyMin);
-            o.put("minIntervalSec", minIntervalSec);
-            o.put("exportScheduled", exportScheduled);
-            o.put("exportUnscheduled", exportUnscheduled);
-            o.put("exportInsulin", exportInsulin);
-            o.put("exportFood", exportFood);
-            o.put("lastExportToMillis", lastExportToMillis);
-        } catch (Exception ignored) {
-            // org.json only rejects non-finite numbers, none are stored here.
-        }
+        o.put("id", id);
+        o.put("name", name);
+        o.put("nsUrl", nsUrl);
+        o.put("nsApiToken", nsApiToken);
+        o.put("nsApiSecret", nsApiSecret);
+        o.put("nsTimeoutSec", nsTimeoutSec);
+        o.put("lvUsername", lvUsername);
+        o.put("lvPassword", lvPassword);
+        o.put("lvEndpoint", lvEndpoint);
+        o.put("lvCulture", lvCulture);
+        o.put("lvDomain", lvDomain);
+        o.put("lvGatewayType", lvGatewayType);
+        o.put("lvUom", lvUom);
+        o.put("lvTimeoutSec", lvTimeoutSec);
+        o.put("setDevice", setDevice);
+        o.put("firmwareVersion", firmwareVersion);
+        o.put("hardwareDescriptor", hardwareDescriptor);
+        o.put("hardwareName", hardwareName);
+        o.put("osType", osType);
+        o.put("osVersion", osVersion);
+        o.put("modelName", modelName);
+        o.put("uniqueIdentifier", uniqueIdentifier);
+        o.put("selectedLanguage", selectedLanguage);
+        o.put("selectedTimeFormat", selectedTimeFormat);
+        o.put("selectedCarbType", selectedCarbType);
+        o.put("targetLow", targetLow);
+        o.put("targetHigh", targetHigh);
+        o.put("scanFrequencyMin", scanFrequencyMin);
+        o.put("minIntervalSec", minIntervalSec);
+        o.put("exportScheduled", exportScheduled);
+        o.put("exportUnscheduled", exportUnscheduled);
+        o.put("exportInsulin", exportInsulin);
+        o.put("exportFood", exportFood);
+        o.put("lastExportToMillis", lastExportToMillis);
         return o;
     }
 

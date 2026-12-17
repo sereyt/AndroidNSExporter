@@ -1,5 +1,4 @@
-import com.sereyt.androidnsexporter.data.Profile;
-import com.sereyt.androidnsexporter.data.SettingsTransfer;
+package com.sereyt.androidnsexporter.data;
 
 import java.util.Arrays;
 
@@ -94,6 +93,25 @@ public class SettingsTransferSmokeTest {
         }
         if (!tooManyIterationsRejected) {
             throw new AssertionError("excessive PBKDF2 iterations were accepted");
+        }
+        boolean shortPasswordRejected = false;
+        try {
+            SettingsTransfer.exportEncrypted(Arrays.asList(first), "first-id", "short");
+        } catch (IllegalArgumentException e) {
+            shortPasswordRejected = true;
+        }
+        if (!shortPasswordRejected) {
+            throw new AssertionError("short export password was accepted");
+        }
+        boolean legacyFormatRejected = false;
+        try {
+            SettingsTransfer.parse("{\"format\":\"androidnsexporter-settings\","
+                    + "\"version\":1,\"profiles\":[{}]}");
+        } catch (IllegalArgumentException e) {
+            legacyFormatRejected = true;
+        }
+        if (!legacyFormatRejected) {
+            throw new AssertionError("legacy plaintext format was accepted");
         }
         System.out.println("settings transfer ok");
     }
