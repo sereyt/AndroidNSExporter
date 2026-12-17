@@ -14,7 +14,9 @@ public class DiagLogSmokeTest {
 
         DiagLog.init(file, 1024);
         DiagLog.registerSecret("super-secret-token-123");
+        DiagLog.registerSecret("QZ");
         DiagLog.info("plain message");
+        DiagLog.info("short QZ token");
         DiagLog.info("message with super-secret-token-123 inside");
         DiagLog.error("failure", new RuntimeException("token super-secret-token-123"));
 
@@ -24,6 +26,9 @@ public class DiagLogSmokeTest {
         }
         if (!initial.contains("***")) {
             throw new AssertionError("secret was not masked");
+        }
+        if (initial.contains("QZ")) {
+            throw new AssertionError("short secret leaked into the log");
         }
         if (!initial.contains("plain message")) {
             throw new AssertionError("plain line missing");

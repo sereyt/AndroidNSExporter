@@ -48,3 +48,30 @@ jobs:
           java -cp /tmp/nstest:tools/lib/json-20240303.jar DiagLogSmokeTest
           java -cp /tmp/nstest:tools/lib/json-20240303.jar SettingsTransferSmokeTest
           java -cp /tmp/nstest:tools/lib/json-20240303.jar ValidationSmokeTest
+
+      - name: Run JWT refresh test
+        run: |
+          set -e
+          cd tools
+          MOCK_MODE=full MOCK_ERROR=ns_entries_401_once node mock-server.js >/tmp/mock-jwt.log 2>&1 &
+          MOCK_PID=$!
+          trap 'kill $MOCK_PID 2>/dev/null || true' EXIT
+          sleep 1
+          cd ..
+          ASSERT_COUNTS=1 java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest
+
+      - name: Run response-size limit test
+        run: |
+          set -e
+          cd tools
+          MOCK_MODE=full MOCK_ERROR=ns_entries_too_large node mock-server.js >/tmp/mock-huge.log 2>&1 &
+          MOCK_PID=$!
+          trap 'kill $MOCK_PID 2>/dev/null || true' EXIT
+          sleep 1
+          cd ..
+          set +e
+          java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest >/tmp/huge.out 2>&1
+          RC=$?
+          set -e
+          test "$RC" -ne 0
+          grep -q "response is too large" /tmp/huge.out

@@ -14,6 +14,7 @@ const ERROR = process.env.MOCK_ERROR || '';
 const CAPTURE = process.env.CAPTURE_PATH || '/tmp/lv_payload.json';
 const BASE = Date.parse(process.env.MOCK_BASE || '2026-12-01T00:00:00Z');
 const DAYS = Number(process.env.MOCK_DAYS || 5);
+let nsEntriesRejectedOnce = false;
 
 const entries = [];
 for (let i = 0; i <= DAYS * 24 * 60; i++) {
@@ -174,8 +175,18 @@ const server = http.createServer((req, res) => {
             sendHtml(res, 502, '502 Bad Gateway', 'mock upstream unavailable');
             return;
         }
+        if (ERROR === 'ns_entries_401_once' && !nsEntriesRejectedOnce) {
+            nsEntriesRejectedOnce = true;
+            send(res, 401, { message: 'Unauthorized (simulated expired JWT)' });
+            return;
+        }
         if (!authOk(req)) {
             send(res, 401, { message: 'Unauthorized' });
+            return;
+        }
+        if (ERROR === 'ns_entries_too_large') {
+            res.writeHead(200, {'Content-Type': 'application/json'});
+            res.end('["' + 'x'.repeat(33 * 1024 * 1024) + '"]');
             return;
         }
         const from = Number(u.searchParams.get('find[date][$gte]'));

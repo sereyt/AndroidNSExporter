@@ -204,6 +204,10 @@ public class LvClient {
                         : " | " + HttpText.excerpt(responseBody, 1000)));
             }
             return new HttpResult(code, responseBody);
+        } catch (ResponseTooLargeException e) {
+            DiagLog.error("LibreView: response too large for " + path);
+            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get(
+                    "core_lv_response_too_large", "LibreView: response is too large"));
         } catch (IOException e) {
             DiagLog.error("LibreView: network error for " + path + ": " + safeMessage(e));
             throw fail(ExportException.Kind.NETWORK, 0, Messages.get("core_lv_network_error",
@@ -249,8 +253,13 @@ public class LvClient {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
+            long total = 0;
             int n;
             while ((n = in.read(buf)) != -1) {
+                total += n;
+                if (total > ResponseTooLargeException.MAX_RESPONSE_BYTES) {
+                    throw new ResponseTooLargeException();
+                }
                 out.write(buf, 0, n);
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);

@@ -257,4 +257,6 @@
     <string name="store_load_failed_backup">Профилите не можаха да бъдат прочетени. Повреденият файл е запазен като %1$s</string>
     <string name="crypto_encrypting">Криптиране на настройките…</string>
     <string name="crypto_decrypting">Декриптиране на настройките…</string>
+    <string name="core_ns_response_too_large">Nightscout: отговорът е твърде голям</string>
+    <string name="core_lv_response_too_large">LibreView: отговорът е твърде голям</string>
 </resources>

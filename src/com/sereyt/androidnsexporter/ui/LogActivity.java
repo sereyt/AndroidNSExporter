@@ -2,9 +2,11 @@ package com.sereyt.androidnsexporter.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,6 +18,11 @@ import android.widget.TextView;
 import com.sereyt.androidnsexporter.R;
 import com.sereyt.androidnsexporter.core.DiagLog;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
 /** Shows the private diagnostic log and lets the user share or clear it. */
 public class LogActivity extends ThemedActivity {
 
@@ -24,6 +31,7 @@ public class LogActivity extends ThemedActivity {
     private TextView logView;
     private Button shareButton;
     private TextView clearButton;
+    private int refreshGeneration;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,13 +120,28 @@ public class LogActivity extends ThemedActivity {
     }
 
     private void refresh() {
-        String text = DiagLog.readAll();
-        boolean empty = text.trim().isEmpty();
-        logView.setText(empty ? getString(R.string.log_empty_view) : text);
-        shareButton.setEnabled(!empty);
-        shareButton.setAlpha(empty ? 0.55f : 1f);
-        clearButton.setEnabled(!empty);
-        clearButton.setAlpha(empty ? 0.55f : 1f);
+        final int generation = ++refreshGeneration;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String text = DiagLog.readForShare(MAX_SHARE_CHARS);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()
+                                || generation != refreshGeneration) {
+                            return;
+                        }
+                        boolean empty = text.trim().isEmpty();
+                        logView.setText(empty ? getString(R.string.log_empty_view) : text);
+                        shareButton.setEnabled(!empty);
+                        shareButton.setAlpha(empty ? 0.55f : 1f);
+                        clearButton.setEnabled(!empty);
+                        clearButton.setAlpha(empty ? 0.55f : 1f);
+                    }
+                });
+            }
+        }).start();
     }
 
     private void shareLog() {
@@ -127,11 +150,29 @@ public class LogActivity extends ThemedActivity {
             Ui.toast(this, getString(R.string.log_empty_toast));
             return;
         }
+        File shareFile = new File(getCacheDir(), LogShareProvider.FILE_NAME);
+        try {
+            FileOutputStream out = new FileOutputStream(shareFile);
+            try {
+                out.write((getString(R.string.log_share_prefix) + text)
+                        .getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                out.getFD().sync();
+            } finally {
+                out.close();
+            }
+        } catch (IOException e) {
+            Ui.dialog(this, getString(R.string.common_error), e.getMessage());
+            return;
+        }
+        Uri uri = LogShareProvider.shareUri();
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
         send.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.log_share_subject));
-        send.putExtra(Intent.EXTRA_TEXT,
-                getString(R.string.log_share_prefix) + text);
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.setClipData(ClipData.newUri(getContentResolver(),
+                getString(R.string.log_share_subject), uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(Intent.createChooser(send, getString(R.string.log_share_chooser)));
     }
 

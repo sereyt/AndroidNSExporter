@@ -257,4 +257,6 @@
     <string name="store_load_failed_backup">Could not read profiles. The damaged file was saved as %1$s</string>
     <string name="crypto_encrypting">Encrypting settings…</string>
     <string name="crypto_decrypting">Decrypting settings…</string>
+    <string name="core_ns_response_too_large">Nightscout: response is too large</string>
+    <string name="core_lv_response_too_large">LibreView: response is too large</string>
 </resources>

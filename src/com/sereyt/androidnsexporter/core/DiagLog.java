@@ -26,8 +26,8 @@ public final class DiagLog {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
     private static final Object LOCK = new Object();
     private static final Set<String> SECRETS = new LinkedHashSet<>();
-    private static final int MAX_SECRETS = 40;
-    private static final int MIN_SECRET_LENGTH = 4;
+    private static final int MAX_SECRETS = 256;
+    private static final int MIN_SECRET_LENGTH = 1;
     private static final long DEFAULT_MAX_BYTES = 256L * 1024L;
 
     private static File logFile;

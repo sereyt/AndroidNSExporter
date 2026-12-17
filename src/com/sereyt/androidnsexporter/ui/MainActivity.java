@@ -559,6 +559,10 @@ public class MainActivity extends ThemedActivity {
                     getString(R.string.main_check_period_body));
             return;
         }
+        if (!ExportGuard.begin()) {
+            Ui.toast(this, getString(R.string.main_busy_export));
+            return;
+        }
 
         registerSecrets(current);
         DiagLog.info("Export requested: from=" + TimeUtil.display(fromCal.getTimeInMillis())
@@ -592,10 +596,12 @@ public class MainActivity extends ThemedActivity {
         showStatus(R.drawable.bg_card, R.attr.colorOnSurface,
                 getString(R.string.main_export_started), true);
 
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                final ExportEngine.Result result = ExportEngine.run(
+        try {
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                    final ExportEngine.Result result = ExportEngine.run(
                         exportProfile, fromMs, toMs, new ExportEngine.Listener() {
                             @Override
                             public void onProgress(final String message) {
@@ -631,17 +637,26 @@ public class MainActivity extends ThemedActivity {
                     }
                 }
                 final String finalCursorError = cursorError;
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!isAlive()) {
-                            return;
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isAlive()) {
+                                return;
+                            }
+                            onExportFinished(result, profileId, toMs, finalCursorError);
                         }
-                        onExportFinished(result, profileId, toMs, finalCursorError);
-                    }
-                });
-            }
-        });
+                    });
+                } finally {
+                    ExportGuard.end();
+                }
+                }
+            });
+        } catch (RuntimeException e) {
+            ExportGuard.end();
+            setExporting(false);
+            DiagLog.error("Could not start export", e);
+            Ui.dialog(this, getString(R.string.common_error), e.getMessage());
+        }
     }
 
     private void onExportFinished(ExportEngine.Result result, String profileId,

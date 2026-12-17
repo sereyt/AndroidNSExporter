@@ -257,4 +257,6 @@
     <string name="store_load_failed_backup">Не ўдалося прачытаць профілі. Пашкоджаны файл захаваны як %1$s</string>
     <string name="crypto_encrypting">Шыфраванне налад…</string>
     <string name="crypto_decrypting">Расшыфроўка налад…</string>
+    <string name="core_ns_response_too_large">Nightscout: занадта вялікі адказ</string>
+    <string name="core_lv_response_too_large">LibreView: занадта вялікі адказ</string>
 </resources>

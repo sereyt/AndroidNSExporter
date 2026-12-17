@@ -97,6 +97,13 @@ public class NsClient {
 
     private JSONArray getArray(String url) throws ExportException {
         HttpResult res = get(url, true);
+        if (res.code == 401 && apiSecretHeader.isEmpty() && !apiToken.isEmpty()) {
+            // A JWT can expire during a long export. Refresh it once and retry
+            // the idempotent GET; a second 401 is returned to the caller.
+            DiagLog.warn("Nightscout: JWT rejected (HTTP 401); refreshing and retrying once");
+            jwtToken = null;
+            res = get(url, true);
+        }
         if (res.code != 200) {
             String reason = HttpText.detail(res.body, 200);
             if (reason.isEmpty()) {
@@ -154,6 +161,10 @@ public class NsClient {
                         + (body.isEmpty() ? "" : " | " + HttpText.excerpt(body, 1000)));
             }
             return new HttpResult(code, body);
+        } catch (ResponseTooLargeException e) {
+            DiagLog.error("Nightscout: response too large for " + safePath(url));
+            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get(
+                    "core_ns_response_too_large", "Nightscout: response is too large"));
         } catch (IOException e) {
             DiagLog.error("Nightscout: network error for " + safePath(url)
                     + ": " + safeMessage(e));
@@ -232,8 +243,13 @@ public class NsClient {
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
+            long total = 0;
             int n;
             while ((n = in.read(buf)) != -1) {
+                total += n;
+                if (total > ResponseTooLargeException.MAX_RESPONSE_BYTES) {
+                    throw new ResponseTooLargeException();
+                }
                 out.write(buf, 0, n);
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);

@@ -257,4 +257,6 @@
     <string name="store_load_failed_backup">Nie można odczytać profili. Uszkodzony plik zapisano jako %1$s</string>
     <string name="crypto_encrypting">Szyfrowanie ustawień…</string>
     <string name="crypto_decrypting">Odszyfrowywanie ustawień…</string>
+    <string name="core_ns_response_too_large">Nightscout: odpowiedź jest zbyt duża</string>
+    <string name="core_lv_response_too_large">LibreView: odpowiedź jest zbyt duża</string>
 </resources>
