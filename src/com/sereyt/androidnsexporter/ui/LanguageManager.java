@@ -12,21 +12,23 @@ public final class LanguageManager {
     private static final String PREFS = "ui";
     private static final String KEY_LANGUAGE = "language";
 
+    public static final String AVAR = "av";
     public static final String BELARUSIAN = "be";
     public static final String BULGARIAN = "bg";
     public static final String GERMAN = "de";
     public static final String ENGLISH = "en";
+    public static final String KUMYK = "kum";
     public static final String POLISH = "pl";
     public static final String RUSSIAN = "ru";
     public static final String UKRAINIAN = "uk";
 
     /** Alphabetical by language code (and by English name). */
     private static final String[] CODES = {
-            BELARUSIAN, BULGARIAN, GERMAN, ENGLISH, POLISH, RUSSIAN, UKRAINIAN
+            AVAR, BELARUSIAN, BULGARIAN, GERMAN, ENGLISH, KUMYK, POLISH, RUSSIAN, UKRAINIAN
     };
     private static final String[] NAMES = {
-            "Беларуская", "Български", "Deutsch", "English",
-            "Polski", "Русский", "Українська"
+            "Авар мацӀ (draft)", "Беларуская", "Български", "Deutsch", "English",
+            "Къумукъ тил (draft)", "Polski", "Русский", "Українська"
     };
 
     private LanguageManager() {
