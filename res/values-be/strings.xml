@@ -244,4 +244,13 @@
     <string name="transfer_encrypt_failed">Не ўдалося зашыфраваць файл налад</string>
     <string name="transfer_decrypt_failed">Не ўдалося расшыфраваць файл. Пароль няправільны або файл пашкоджаны.</string>
     <string name="transfer_unsupported_encryption">Непадтрымліваны фармат шыфравання</string>
+    <string name="main_export_error_wrong_device_hint">SetDevice выключаны. Гэты ўліковы запіс патрабуе ўключанага SetDevice.</string>
+    <string name="wrong_device_title">Уключыць SetDevice?</string>
+    <string name="wrong_device_message">LibreView вярнуў «Wrong device for user»: прылада адхілена пры выключаным SetDevice. Уключыць SetDevice і паўтарыць экспарт?</string>
+    <string name="wrong_device_enable_retry">Уключыць і паўтарыць</string>
+    <string name="wrong_device_leave">Пакінуць выключаным</string>
+    <string name="edit_export_scheduled_hint">Рэгулярныя паказанні CGM. Крок — мінімальны інтэрвал.</string>
+    <string name="edit_export_unscheduled_hint">Запісы для сканаў з таго ж патоку. Сярэдні крок — частата сканаванняў.</string>
+    <string name="edit_export_insulin_hint">Уколы і баллюсы з Nightscout treatments.</string>
+    <string name="edit_export_food_hint">Вугляводы і прыёмы ежы з Nightscout treatments.</string>
 </resources>

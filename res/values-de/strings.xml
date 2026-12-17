@@ -244,4 +244,13 @@
     <string name="transfer_encrypt_failed">Die Einstellungsdatei konnte nicht verschlüsselt werden</string>
     <string name="transfer_decrypt_failed">Die Datei konnte nicht entschlüsselt werden. Das Passwort ist falsch oder die Datei ist beschädigt.</string>
     <string name="transfer_unsupported_encryption">Nicht unterstütztes Verschlüsselungsformat</string>
+    <string name="main_export_error_wrong_device_hint">SetDevice ist ausgeschaltet. Dieses Konto erfordert ein eingeschaltetes SetDevice.</string>
+    <string name="wrong_device_title">SetDevice einschalten?</string>
+    <string name="wrong_device_message">LibreView meldet „Wrong device for user“: Das Gerät wurde bei ausgeschaltetem SetDevice abgelehnt. SetDevice einschalten und den Export wiederholen?</string>
+    <string name="wrong_device_enable_retry">Einschalten und wiederholen</string>
+    <string name="wrong_device_leave">Ausgeschaltet lassen</string>
+    <string name="edit_export_scheduled_hint">Regelmäßige CGM-Werte. Schritt: Mindestintervall.</string>
+    <string name="edit_export_unscheduled_hint">Scan-ähnliche Werte aus denselben Daten. Durchschnittlicher Schritt: Scanhäufigkeit.</string>
+    <string name="edit_export_insulin_hint">Insulin-Injektionen und -Boli aus Nightscout-Treatments.</string>
+    <string name="edit_export_food_hint">Kohlenhydrat- und Nahrungseinträge aus Nightscout-Treatments.</string>
 </resources>

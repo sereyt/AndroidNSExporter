@@ -244,4 +244,13 @@
     <string name="transfer_encrypt_failed">Could not encrypt the settings file</string>
     <string name="transfer_decrypt_failed">Could not decrypt the file. The password is wrong or the file is corrupted.</string>
     <string name="transfer_unsupported_encryption">Unsupported encryption format</string>
+    <string name="main_export_error_wrong_device_hint">SetDevice is off. This account requires SetDevice enabled.</string>
+    <string name="wrong_device_title">Enable SetDevice?</string>
+    <string name="wrong_device_message">LibreView returned “Wrong device for user”: the device was rejected while SetDevice is off. Enable SetDevice and retry the export?</string>
+    <string name="wrong_device_enable_retry">Enable and retry</string>
+    <string name="wrong_device_leave">Leave off</string>
+    <string name="edit_export_scheduled_hint">Regular CGM readings. Step: minimum interval.</string>
+    <string name="edit_export_unscheduled_hint">Scan-like readings from the same data. Average step: scan frequency.</string>
+    <string name="edit_export_insulin_hint">Insulin injections and boluses from Nightscout treatments.</string>
+    <string name="edit_export_food_hint">Carbohydrate and food entries from Nightscout treatments.</string>
 </resources>

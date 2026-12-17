@@ -715,6 +715,9 @@ public class MainActivity extends ThemedActivity {
                     || lower.contains("http 500") || lower.contains("http 501")
                     || lower.contains("http 502") || lower.contains("http 503")
                     || lower.contains("http 504");
+            String compact = lower.replace(" ", "");
+            boolean wrongDevice = lv && compact.contains("wrongdeviceforuser")
+                    && current != null && current.id.equals(profileId) && !current.setDevice;
             if (lv && (lower.contains("invaliduserorpassword") || httpAuth)) {
                 sb.append("\n").append(getString(R.string.main_export_error_credentials_hint));
             }
@@ -724,11 +727,59 @@ public class MainActivity extends ThemedActivity {
             if (httpServer || lower.contains("network error") || lower.contains("ошибка сети")) {
                 sb.append("\n").append(getString(R.string.main_export_error_server_hint));
             }
+            if (wrongDevice) {
+                sb.append("\n").append(getString(R.string.main_export_error_wrong_device_hint));
+            }
             appendWarnings(sb, result.warnings);
             sb.append("\n").append(getString(R.string.main_export_error_stopped));
             showStatus(R.drawable.bg_status_error, R.attr.colorOnErrorContainer,
                     sb.toString(), false);
+            if (wrongDevice) {
+                promptEnableSetDevice(profileId);
+            }
         }
+    }
+
+    private void promptEnableSetDevice(final String profileId) {
+        DiagLog.info("LibreView rejected device with SetDevice=false; prompting to enable and retry");
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.wrong_device_title))
+                .setMessage(getString(R.string.wrong_device_message))
+                .setPositiveButton(getString(R.string.wrong_device_enable_retry),
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                enableSetDeviceAndRetry(profileId);
+                            }
+                        })
+                .setNegativeButton(getString(R.string.wrong_device_leave),
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                DiagLog.info("User left SetDevice off after wrongDeviceForUser");
+                            }
+                        })
+                .show();
+    }
+
+    private void enableSetDeviceAndRetry(String profileId) {
+        if (current == null || !current.id.equals(profileId)) {
+            DiagLog.warn("SetDevice retry skipped: profile changed");
+            return;
+        }
+        current.setDevice = true;
+        DeviceInfo.fill(current);
+        try {
+            store.addOrUpdate(current);
+        } catch (IOException e) {
+            current.setDevice = false;
+            DiagLog.error("Could not save SetDevice=true before retry", e);
+            Ui.dialog(this, getString(R.string.common_error),
+                    getString(R.string.edit_save_failed, e.getMessage()));
+            return;
+        }
+        DiagLog.info("SetDevice enabled after wrongDeviceForUser; retrying export");
+        startExport();
     }
 
     private void appendWarnings(StringBuilder sb, List<String> warnings) {

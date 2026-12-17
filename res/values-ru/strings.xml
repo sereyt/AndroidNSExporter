@@ -244,4 +244,13 @@
     <string name="transfer_encrypt_failed">Не удалось зашифровать файл настроек</string>
     <string name="transfer_decrypt_failed">Не удалось расшифровать файл. Пароль неверный или файл повреждён.</string>
     <string name="transfer_unsupported_encryption">Неподдерживаемый формат шифрования</string>
+    <string name="main_export_error_wrong_device_hint">SetDevice выключен. Для этого аккаунта нужен включённый SetDevice.</string>
+    <string name="wrong_device_title">Включить SetDevice?</string>
+    <string name="wrong_device_message">LibreView вернул «Wrong device for user»: устройство не принято при выключенном SetDevice. Включить SetDevice и повторить экспорт?</string>
+    <string name="wrong_device_enable_retry">Включить и повторить</string>
+    <string name="wrong_device_leave">Оставить выключенным</string>
+    <string name="edit_export_scheduled_hint">Регулярные показания CGM. Шаг — минимальный интервал.</string>
+    <string name="edit_export_unscheduled_hint">Записи для сканов из того же потока. Средний шаг — частота сканирований.</string>
+    <string name="edit_export_insulin_hint">Инъекции и болюсы из Nightscout treatments.</string>
+    <string name="edit_export_food_hint">Углеводы и приёмы пищи из Nightscout treatments.</string>
 </resources>

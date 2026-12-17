@@ -56,7 +56,7 @@ public class ProfileEditActivity extends ThemedActivity {
     private EditText lvTimeoutField;
     private CheckBox setDeviceCheck;
 
-    private EditText osVersionField;
+    private TextView osVersionView;
     private EditText uniqueIdField;
 
     private EditText lvCultureField;
@@ -212,8 +212,7 @@ public class ProfileEditActivity extends ThemedActivity {
         hardwareNameView = Ui.addReadOnly(deviceCard,
                 getString(R.string.edit_hardware_name_label), profile.hardwareName);
         osTypeView = Ui.addReadOnly(deviceCard, "osType", profile.osType);
-        osVersionField = Ui.addField(deviceCard, "osVersion", profile.osVersion,
-                "31", InputType.TYPE_CLASS_TEXT, false);
+        osVersionView = Ui.addReadOnly(deviceCard, "osVersion", profile.osVersion);
         uniqueIdField = Ui.addField(deviceCard, "uniqueIdentifier", profile.uniqueIdentifier,
                 "UUID", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, false);
         Button regenUuid = Ui.button(this, getString(R.string.edit_generate_uuid), false);
@@ -260,12 +259,20 @@ public class ProfileEditActivity extends ThemedActivity {
                 getString(R.string.edit_section_export));
         exportScheduledCheck = Ui.addCheck(exportCard, getString(R.string.edit_export_scheduled),
                 profile.exportScheduled);
+        addCheckHint(exportCard, exportScheduledCheck,
+                getString(R.string.edit_export_scheduled_hint));
         exportUnscheduledCheck = Ui.addCheck(exportCard,
                 getString(R.string.edit_export_unscheduled), profile.exportUnscheduled);
+        addCheckHint(exportCard, exportUnscheduledCheck,
+                getString(R.string.edit_export_unscheduled_hint));
         exportInsulinCheck = Ui.addCheck(exportCard, getString(R.string.edit_export_insulin),
                 profile.exportInsulin);
+        addCheckHint(exportCard, exportInsulinCheck,
+                getString(R.string.edit_export_insulin_hint));
         exportFoodCheck = Ui.addCheck(exportCard, getString(R.string.edit_export_food),
                 profile.exportFood);
+        addCheckHint(exportCard, exportFoodCheck,
+                getString(R.string.edit_export_food_hint));
         scanFrequencyField = Ui.addField(exportCard, getString(R.string.edit_scan_frequency_label),
                 String.valueOf(profile.scanFrequencyMin), "90",
                 InputType.TYPE_CLASS_NUMBER, false);
@@ -304,6 +311,19 @@ public class ProfileEditActivity extends ThemedActivity {
             deleteLp.topMargin = Ui.dp(this, 8);
             content.addView(delete, deleteLp);
         }
+    }
+
+    private void addCheckHint(LinearLayout card, CheckBox check, String hint) {
+        check.setContentDescription(check.getText() + ". " + hint);
+        TextView view = Ui.text(this, hint, 12f, R.attr.colorOnSurfaceVariant,
+                Ui.regular(this));
+        view.setLineSpacing(0f, 1.1f);
+        view.setPadding(Ui.dp(this, 36), 0, 0, 0);
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(this, 4);
+        card.addView(view, lp);
     }
 
     private void addNote(LinearLayout card, String text) {
@@ -435,7 +455,7 @@ public class ProfileEditActivity extends ThemedActivity {
         lvEndpointField.setText(profile.lvEndpoint);
         lvTimeoutField.setText(String.valueOf(profile.lvTimeoutSec));
         setDeviceCheck.setChecked(profile.setDevice);
-        osVersionField.setText(profile.osVersion);
+        osVersionView.setText(profile.osVersion);
         uniqueIdField.setText(profile.uniqueIdentifier);
         lvCultureField.setText(profile.lvCulture);
         lvDomainField.setText(profile.lvDomain);
@@ -517,7 +537,6 @@ public class ProfileEditActivity extends ThemedActivity {
                 getString(R.string.edit_timeout_lv_label));
         profile.setDevice = setDeviceCheck.isChecked();
 
-        profile.osVersion = text(osVersionField);
         profile.uniqueIdentifier = text(uniqueIdField);
         if (profile.uniqueIdentifier.isEmpty()) {
             throw new IllegalArgumentException(getString(R.string.validation_uuid_required));

@@ -26,8 +26,6 @@ public final class DeviceInfo {
         profile.hardwareName = manufacturer.isEmpty()
                 ? Messages.get("device_fallback_manufacturer", "Android") : manufacturer;
         profile.osType = "Android";
-        if (profile.osVersion == null || profile.osVersion.trim().isEmpty()) {
-            profile.osVersion = String.valueOf(Build.VERSION.SDK_INT);
-        }
+        profile.osVersion = String.valueOf(Build.VERSION.SDK_INT);
     }
 }

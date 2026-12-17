@@ -244,4 +244,13 @@
     <string name="transfer_encrypt_failed">Nie udało się zaszyfrować pliku ustawień</string>
     <string name="transfer_decrypt_failed">Nie udało się odszyfrować pliku. Hasło jest nieprawidłowe lub plik jest uszkodzony.</string>
     <string name="transfer_unsupported_encryption">Nieobsługiwany format szyfrowania</string>
+    <string name="main_export_error_wrong_device_hint">SetDevice jest wyłączone. To konto wymaga włączonego SetDevice.</string>
+    <string name="wrong_device_title">Włączyć SetDevice?</string>
+    <string name="wrong_device_message">LibreView zwrócił „Wrong device for user”: urządzenie zostało odrzucone przy wyłączonym SetDevice. Włączyć SetDevice i ponowić eksport?</string>
+    <string name="wrong_device_enable_retry">Włącz i ponów</string>
+    <string name="wrong_device_leave">Pozostaw wyłączone</string>
+    <string name="edit_export_scheduled_hint">Regularne odczyty CGM. Krok: minimalny interwał.</string>
+    <string name="edit_export_unscheduled_hint">Wpisy skanów z tych samych danych. Średni krok: częstotliwość skanów.</string>
+    <string name="edit_export_insulin_hint">Wstrzyknięcia i bolusy insuliny z Nightscout treatments.</string>
+    <string name="edit_export_food_hint">Węglowodany i posiłki z Nightscout treatments.</string>
 </resources>

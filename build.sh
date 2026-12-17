@@ -27,7 +27,7 @@ fi
 
 BUILD="$ROOT/build"
 DIST="$ROOT/dist"
-VERSION="0.8.0"
+VERSION="0.9.1"
 OUT="$DIST/AndroidNSExporter-$VERSION.apk"
 
 KEYSTORE="${KEYSTORE:-$HOME/.android/androidnsexporter.p12}"

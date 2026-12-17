@@ -244,4 +244,13 @@
     <string name="transfer_encrypt_failed">Файлът с настройки не можа да бъде криптиран</string>
     <string name="transfer_decrypt_failed">Файлът не можа да бъде декриптиран. Паролата е грешна или файлът е повреден.</string>
     <string name="transfer_unsupported_encryption">Неподдържан формат за криптиране</string>
+    <string name="main_export_error_wrong_device_hint">SetDevice е изключен. Този профил изисква включен SetDevice.</string>
+    <string name="wrong_device_title">Да се включи ли SetDevice?</string>
+    <string name="wrong_device_message">LibreView върна „Wrong device for user“: устройството е отхвърлено при изключен SetDevice. Да се включи ли SetDevice и експортът да се повтори?</string>
+    <string name="wrong_device_enable_retry">Включи и повтори</string>
+    <string name="wrong_device_leave">Остави изключено</string>
+    <string name="edit_export_scheduled_hint">Редовни показания на CGM. Стъпка — минимален интервал.</string>
+    <string name="edit_export_unscheduled_hint">Записи за сканирания от същия поток. Средна стъпка — честота на сканиране.</string>
+    <string name="edit_export_insulin_hint">Инжекции и болуси от Nightscout treatments.</string>
+    <string name="edit_export_food_hint">Въглехидрати и приеми на храна от Nightscout treatments.</string>
 </resources>

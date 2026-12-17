@@ -103,6 +103,10 @@ const server = http.createServer((req, res) => {
                 send(res, 200, { status: 1, reason: 'invalidUserOrPassword', result: {} });
                 return;
             }
+            if (ERROR === 'lv_auth_wrong_device') {
+                send(res, 200, { status: 20, reason: 'wrongDeviceForUser', result: {} });
+                return;
+            }
             let parsed = {};
             try { parsed = JSON.parse(body); } catch (e) {}
             console.log('LV auth', JSON.stringify({
