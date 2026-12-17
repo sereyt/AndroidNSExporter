@@ -115,6 +115,23 @@ follows below.
   «Поделиться» или очистить. Файл отдаётся через `content://`-провайдер
   (`EXTRA_STREAM`), а не длинным `EXTRA_TEXT`, чтобы не упираться в Binder.
 
+## Иконка
+
+Adaptive icon «Бабочка-сова»: foreground — стрелка экспорта, уши-крылья и глаза
+совы, нижние крылья бабочки; background — диагональный градиент
+`#0E3A5C → #1FB6C9`; monochrome — для тематических иконок Android 13+.
+
+![Бабочка-сова](docs/icon-preview-squircle.png)
+
+Исходные векторы: `res/drawable/ic_launcher_foreground.xml`,
+`res/drawable/ic_launcher_background.xml`,
+`res/drawable/ic_launcher_monochrome.xml`;
+adaptive-описание: `res/mipmap-anydpi-v26/ic_launcher.xml`.
+Превью: `docs/icon-preview.png`, `docs/icon-preview-circle.png`,
+`docs/icon-preview-squircle.png`, `docs/icon-preview-monochrome.png`.
+Уведомление экспорта использует отдельную простую стрелку
+`res/drawable/ic_notification_export.xml`.
+
 ## Логика экспорта
 
 Порт основных правил `nsexporter2libreview`:
@@ -210,10 +227,10 @@ Go-версия просто читает готовое значение из �
 Результат:
 
 ```
-dist/AndroidNSExporter-0.9.6.apk
+dist/AndroidNSExporter-0.9.7.apk
 ```
 
-Пакет: `com.sereyt.androidnsexporter`, version 0.9.6, minSdk 26, targetSdk 36.
+Пакет: `com.sereyt.androidnsexporter`, version 0.9.7, minSdk 26, targetSdk 36.
 
 Структура:
 
@@ -346,7 +363,7 @@ email, `uniqueIdentifier`, имён профилей, request-тел и успе
 
 ## Передача другу
 
-Отправьте другу APK `AndroidNSExporter-0.9.6.apk`. Он устанавливает его вручную
+Отправьте другу APK `AndroidNSExporter-0.9.7.apk`. Он устанавливает его вручную
 (разрешив установку из неизвестного источника), при первом запуске выбирает
 язык, а затем создаёт собственный профиль: токены и пароли в APK не вшиты и
 друг вводит свои. Профили, логи и настройки хранятся только на его телефоне.
@@ -361,7 +378,7 @@ email, `uniqueIdentifier`, имён профилей, request-тел и успе
 приложения», просматривает лог и нажимает «Поделиться логом». Лог можно
 отправить в мессенджере или почтой; после просмотра его можно очистить.
 
-Версия 0.9.6 подписана тем же ключом, что и 0.9.5/0.9.4/0.9.3/0.9.2/0.9.1/0.9.0/0.8.0/0.7.0/0.6.0/0.5.0/0.4.0/0.3.0/0.2.0/0.1.0,
+Версия 0.9.7 подписана тем же ключом, что и 0.9.6/0.9.5/0.9.4/0.9.3/0.9.2/0.9.1/0.9.0/0.8.0/0.7.0/0.6.0/0.5.0/0.4.0/0.3.0/0.2.0/0.1.0,
 поэтому обновляется поверх них без потери профилей.
 
 ## Проверка ядра

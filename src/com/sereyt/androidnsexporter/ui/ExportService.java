@@ -44,7 +44,7 @@ public class ExportService extends Service {
         PendingIntent pending = PendingIntent.getActivity(this, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notification_export)
                 .setContentTitle(getString(R.string.app_name))
                 .setContentText(getString(R.string.main_exporting))
                 .setOngoing(true)

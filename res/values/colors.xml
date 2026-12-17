@@ -41,5 +41,4 @@
     <color name="dark_ripple">#26FFFFFF</color>
 
     <!-- Launcher icon background stays blue in both themes. -->
-    <color name="ic_launcher_background">#1565C0</color>
 </resources>
