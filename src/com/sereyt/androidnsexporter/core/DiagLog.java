@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Small file logger used for support diagnostics. It is deliberately free of
@@ -171,7 +172,16 @@ public final class DiagLog {
     private static String redact(String text) {
         String result = text;
         for (String secret : SECRETS) {
-            if (secret != null && !secret.isEmpty()) {
+            if (secret == null || secret.isEmpty()) {
+                continue;
+            }
+            if (secret.length() <= 3) {
+                // A one-character secret must not replace every occurrence of
+                // that character in the log. Mask short secrets only as tokens.
+                String pattern = "(?<![A-Za-z0-9])" + Pattern.quote(secret)
+                        + "(?![A-Za-z0-9])";
+                result = result.replaceAll(pattern, "***");
+            } else {
                 result = result.replace(secret, "***");
             }
         }

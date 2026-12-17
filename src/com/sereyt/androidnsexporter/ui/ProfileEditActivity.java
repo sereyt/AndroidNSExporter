@@ -590,10 +590,12 @@ public class ProfileEditActivity extends ThemedActivity {
         profile.selectedLanguage = text(selectedLanguageField);
         profile.selectedTimeFormat = text(selectedTimeFormatField);
         profile.selectedCarbType = text(selectedCarbTypeField);
-        profile.targetLow = positiveInt(targetLowField,
-                getString(R.string.edit_target_low_label));
-        profile.targetHigh = positiveInt(targetHighField,
-                getString(R.string.edit_target_high_label));
+        profile.targetLow = intInRange(targetLowField,
+                getString(R.string.edit_target_low_label),
+                Profile.MIN_TARGET, Profile.MAX_TARGET);
+        profile.targetHigh = intInRange(targetHighField,
+                getString(R.string.edit_target_high_label),
+                Profile.MIN_TARGET, Profile.MAX_TARGET);
         if (profile.targetHigh <= profile.targetLow) {
             throw new IllegalArgumentException(getString(R.string.validation_target_range));
         }
@@ -606,10 +608,12 @@ public class ProfileEditActivity extends ThemedActivity {
                 && !profile.exportInsulin && !profile.exportFood) {
             throw new IllegalArgumentException(getString(R.string.validation_export_types));
         }
-        profile.scanFrequencyMin = positiveInt(scanFrequencyField,
-                getString(R.string.edit_scan_frequency_label));
-        profile.minIntervalSec = positiveInt(minIntervalField,
-                getString(R.string.edit_min_interval_label));
+        profile.scanFrequencyMin = intInRange(scanFrequencyField,
+                getString(R.string.edit_scan_frequency_label), 1,
+                Profile.MAX_SCAN_FREQUENCY_MIN);
+        profile.minIntervalSec = intInRange(minIntervalField,
+                getString(R.string.edit_min_interval_label), 1,
+                Profile.MAX_MIN_INTERVAL_SEC);
     }
 
     private void confirmDelete() {
@@ -673,6 +677,15 @@ public class ProfileEditActivity extends ThemedActivity {
             throw new IllegalArgumentException(
                     getString(R.string.validation_positive_integer, label));
         }
+    }
+
+    private int intInRange(EditText field, String label, int min, int max) {
+        int n = positiveInt(field, label);
+        if (n < min || n > max) {
+            throw new IllegalArgumentException(getString(R.string.edit_value_range,
+                    label, min, max));
+        }
+        return n;
     }
 
     private void validateHttpUrl(String value, String label) {

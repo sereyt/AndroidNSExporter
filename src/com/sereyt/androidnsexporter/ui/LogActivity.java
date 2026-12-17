@@ -22,11 +22,14 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Shows the private diagnostic log and lets the user share or clear it. */
 public class LogActivity extends ThemedActivity {
 
     private static final int MAX_SHARE_CHARS = 300_000;
+    private static final ExecutorService SHARE_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private TextView logView;
     private Button shareButton;
@@ -145,35 +148,81 @@ public class LogActivity extends ThemedActivity {
     }
 
     private void shareLog() {
-        String text = DiagLog.readForShare(MAX_SHARE_CHARS);
-        if (text.trim().isEmpty()) {
-            Ui.toast(this, getString(R.string.log_empty_toast));
-            return;
-        }
-        File shareFile = new File(getCacheDir(), LogShareProvider.FILE_NAME);
-        try {
-            FileOutputStream out = new FileOutputStream(shareFile);
-            try {
-                out.write((getString(R.string.log_share_prefix) + text)
-                        .getBytes(StandardCharsets.UTF_8));
-                out.flush();
-                out.getFD().sync();
-            } finally {
-                out.close();
+        final File shareFile = new File(getCacheDir(), LogShareProvider.FILE_NAME);
+        final String prefix = getString(R.string.log_share_prefix);
+        final String emptyToast = getString(R.string.log_empty_toast);
+        shareButton.setEnabled(false);
+        shareButton.setAlpha(0.55f);
+        SHARE_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                String text = DiagLog.readForShare(MAX_SHARE_CHARS);
+                if (text.trim().isEmpty()) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            restoreShareButton();
+                            Ui.toast(LogActivity.this, emptyToast);
+                        }
+                    });
+                    return;
+                }
+                try {
+                    FileOutputStream out = new FileOutputStream(shareFile);
+                    try {
+                        out.write((prefix + text).getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                        out.getFD().sync();
+                    } finally {
+                        out.close();
+                    }
+                } catch (final IOException e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            restoreShareButton();
+                            Ui.dialog(LogActivity.this, getString(R.string.common_error),
+                                    e.getMessage());
+                        }
+                    });
+                    return;
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        restoreShareButton();
+                        Uri uri = LogShareProvider.shareUri();
+                        Intent send = new Intent(Intent.ACTION_SEND);
+                        send.setType("text/plain");
+                        send.putExtra(Intent.EXTRA_SUBJECT,
+                                getString(R.string.log_share_subject));
+                        send.putExtra(Intent.EXTRA_STREAM, uri);
+                        send.setClipData(ClipData.newUri(getContentResolver(),
+                                getString(R.string.log_share_subject), uri));
+                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(send,
+                                getString(R.string.log_share_chooser)));
+                    }
+                });
             }
-        } catch (IOException e) {
-            Ui.dialog(this, getString(R.string.common_error), e.getMessage());
+        });
+    }
+
+    private void restoreShareButton() {
+        if (isFinishing() || isDestroyed() || shareButton == null) {
             return;
         }
-        Uri uri = LogShareProvider.shareUri();
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.log_share_subject));
-        send.putExtra(Intent.EXTRA_STREAM, uri);
-        send.setClipData(ClipData.newUri(getContentResolver(),
-                getString(R.string.log_share_subject), uri));
-        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(send, getString(R.string.log_share_chooser)));
+        shareButton.setEnabled(true);
+        shareButton.setAlpha(1f);
     }
 
     private void confirmClear() {

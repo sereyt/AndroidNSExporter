@@ -14,6 +14,10 @@ public class Profile {
 
     /** Upper bound used for Nightscout and LibreView request timeouts. */
     public static final int MAX_TIMEOUT_SECONDS = 3600;
+    public static final int MIN_TARGET = 40;
+    public static final int MAX_TARGET = 400;
+    public static final int MAX_SCAN_FREQUENCY_MIN = 1440;
+    public static final int MAX_MIN_INTERVAL_SEC = 86400;
 
     public String id = "";
     public String name = "";

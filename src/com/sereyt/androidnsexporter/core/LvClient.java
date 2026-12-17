@@ -201,6 +201,9 @@ public class LvClient {
                 int code = conn.getResponseCode();
                 String location = conn.getHeaderField("Location");
                 if (HttpRedirect.isRedirect(code) && location != null) {
+                    // RFC 303 normally turns POST into GET, but the LibreView
+                    // import endpoint only accepts POST. Keep the body so a
+                    // reverse proxy that forces HTTPS does not break the API.
                     String next = HttpRedirect.resolve(currentUrl, location);
                     if (next != null) {
                         if (++redirects > 3) {
@@ -208,7 +211,7 @@ public class LvClient {
                                     "core_lv_too_many_redirects",
                                     "LibreView: too many redirects"));
                         }
-                        DiagLog.info("LibreView: redirect " + code + " to " + next);
+                        DiagLog.info("LibreView: redirect " + code + " to " + safePath(next));
                         currentUrl = next;
                         continue;
                     }
@@ -238,6 +241,14 @@ public class LvClient {
                     conn.disconnect();
                 }
             }
+        }
+    }
+
+    private static String safePath(String url) {
+        try {
+            return new URL(url).getPath();
+        } catch (Exception e) {
+            return "";
         }
     }
 

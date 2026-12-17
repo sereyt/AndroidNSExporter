@@ -1,5 +1,6 @@
 package com.sereyt.androidnsexporter.ui;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
@@ -8,10 +9,10 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -39,25 +40,32 @@ import java.net.URI;
 import java.text.NumberFormat;
 import java.util.Calendar;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class MainActivity extends ThemedActivity {
 
     private static final String PREFS = "ui";
     private static final String PREF_PROMPT_SHOWN = "initial_prompt_shown";
+    private static final String PREF_NOTIFICATION_ASKED = "notification_permission_asked";
+    private static final int REQUEST_NOTIFICATIONS = 2001;
 
     private ProfileStore store;
     private Profile current;
     private String shownProfileId = "";
     private boolean datesInitialized = false;
     private boolean exporting = false;
+    private int shownExportSerial = 0;
+    private boolean pendingExportAfterNotification = false;
+    private boolean loadErrorShown = false;
+    private final ExportController.Listener exportListener =
+            new ExportController.Listener() {
+                @Override
+                public void onExportState(ExportController.State state) {
+                    applyExportState(state);
+                }
+            };
 
     private Calendar fromCal;
     private Calendar toCal;
-
-    private ExecutorService executor;
-    private Handler handler;
 
     private ImageView settingsIcon;
     private LinearLayout emptyCard;
@@ -78,8 +86,6 @@ public class MainActivity extends ThemedActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        executor = Executors.newSingleThreadExecutor();
-        handler = new Handler(Looper.getMainLooper());
         LinearLayout root = buildRoot();
         setContentView(root);
         Ui.edgeToEdge(this, root);
@@ -96,18 +102,21 @@ public class MainActivity extends ThemedActivity {
         if (ensureChrome()) {
             return;
         }
+        ExportController.get().addListener(exportListener);
         store = new ProfileStore(this);
         refresh();
+        applyExportState(ExportController.get().snapshot());
+    }
+
+    @Override
+    protected void onPause() {
+        ExportController.get().removeListener(exportListener);
+        super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        if (handler != null) {
-            handler.removeCallbacksAndMessages(null);
-        }
-        if (executor != null) {
-            executor.shutdown();
-        }
+        ExportController.get().removeListener(exportListener);
         super.onDestroy();
     }
 
@@ -378,7 +387,8 @@ public class MainActivity extends ThemedActivity {
             shownProfileId = "";
             datesInitialized = false;
             statusCard.setVisibility(View.GONE);
-            if (!store.getLoadError().isEmpty()) {
+            if (!store.getLoadError().isEmpty() && !loadErrorShown) {
+                loadErrorShown = true;
                 Ui.dialog(this, getString(R.string.common_error), store.getLoadError());
             }
             return;
@@ -559,7 +569,45 @@ public class MainActivity extends ThemedActivity {
                     getString(R.string.main_check_period_body));
             return;
         }
-        if (!ExportGuard.begin()) {
+        if (ExportController.get().isRunning()) {
+            Ui.toast(this, getString(R.string.main_busy_export));
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+                && !getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getBoolean(PREF_NOTIFICATION_ASKED, false)) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(PREF_NOTIFICATION_ASKED, true).apply();
+            pendingExportAfterNotification = true;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_NOTIFICATIONS);
+            return;
+        }
+        startExportNow();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_NOTIFICATIONS && pendingExportAfterNotification) {
+            pendingExportAfterNotification = false;
+            startExportNow();
+        }
+    }
+
+    private void startExportNow() {
+        if (exporting || current == null) {
+            return;
+        }
+        if (!toCal.after(fromCal)) {
+            Ui.dialog(this, getString(R.string.main_check_period_title),
+                    getString(R.string.main_check_period_body));
+            return;
+        }
+        if (ExportController.get().isRunning()) {
             Ui.toast(this, getString(R.string.main_busy_export));
             return;
         }
@@ -580,96 +628,33 @@ public class MainActivity extends ThemedActivity {
                 + ", minInterval=" + current.minIntervalSec);
 
         DeviceInfo.fill(current);
-
         final long fromMs = fromCal.getTimeInMillis();
         final long toMs = toCal.getTimeInMillis();
         final Profile exportProfile = current;
-        final String profileId = exportProfile.id;
         final Context appContext = getApplicationContext();
-
+        if (!ExportController.get().start(appContext, exportProfile, fromMs, toMs)) {
+            Ui.toast(this, getString(R.string.main_busy_export));
+            return;
+        }
         setExporting(true);
         showStatus(R.drawable.bg_card, R.attr.colorOnSurface,
                 getString(R.string.main_export_started), true);
-        try {
-            ExportService.start(appContext);
-        } catch (RuntimeException e) {
-            DiagLog.error("Could not start export foreground service", e);
+    }
+
+    private void applyExportState(ExportController.State state) {
+        if (state == null || state.serial <= shownExportSerial) {
+            return;
         }
-
-        try {
-            executor.execute(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                    try {
-                        new ProfileStore(appContext).addOrUpdate(exportProfile);
-                    } catch (Exception e) {
-                        DiagLog.error("Could not persist device fields before export", e);
-                    }
-                    final ExportEngine.Result result = ExportEngine.run(
-                        exportProfile, fromMs, toMs, new ExportEngine.Listener() {
-                            @Override
-                            public void onProgress(final String message) {
-                                DiagLog.info("Progress: " + message);
-                                handler.post(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        if (!isAlive()) {
-                                            return;
-                                        }
-                                        if (statusCard.getVisibility() != View.VISIBLE) {
-                                            statusCard.setVisibility(View.VISIBLE);
-                                        }
-                                        statusText.setText(message);
-                                    }
-                                });
-                            }
-                        });
-
-                String cursorError = "";
-                if (result.success) {
-                    try {
-                        ProfileStore appStore = new ProfileStore(appContext);
-                        Profile latest = appStore.findById(profileId);
-                        if (latest != null) {
-                            latest.lastExportToMillis = toMs;
-                            appStore.addOrUpdate(latest);
-                            DiagLog.info("Cursor advanced to " + TimeUtil.display(toMs));
-                        }
-                    } catch (Exception e) {
-                        cursorError = getString(R.string.main_cursor_save_failed);
-                        DiagLog.error("Cursor save failed", e);
-                    }
-                }
-                final String finalCursorError = cursorError;
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (!isAlive()) {
-                                return;
-                            }
-                            onExportFinished(result, profileId, toMs, finalCursorError);
-                        }
-                    });
-                } finally {
-                    try {
-                        ExportService.stop(appContext);
-                    } catch (RuntimeException e) {
-                        DiagLog.warn("Could not stop export foreground service");
-                    }
-                    ExportGuard.end();
-                }
-                }
-            });
-        } catch (RuntimeException e) {
-            try {
-                ExportService.stop(appContext);
-            } catch (RuntimeException ignored) {
-            }
-            ExportGuard.end();
+        shownExportSerial = state.serial;
+        if (state.running) {
+            setExporting(true);
+            String message = state.progress == null || state.progress.trim().isEmpty()
+                    ? getString(R.string.main_export_started) : state.progress;
+            showStatus(R.drawable.bg_card, R.attr.colorOnSurface, message, true);
+        } else if (state.result != null) {
+            onExportFinished(state.result, state.profileId, state.toMs, state.cursorError);
+        } else {
             setExporting(false);
-            DiagLog.error("Could not start export", e);
-            Ui.dialog(this, getString(R.string.common_error), e.getMessage());
         }
     }
 

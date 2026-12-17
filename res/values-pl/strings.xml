@@ -262,4 +262,8 @@
     <string name="password_min_length">Hasło musi mieć co najmniej 8 znaków</string>
     <string name="core_ns_too_many_redirects">Nightscout: zbyt wiele przekierowań</string>
     <string name="core_lv_too_many_redirects">LibreView: zbyt wiele przekierowań</string>
+    <string name="edit_value_range">%1$s musi wynosić od %2$d do %3$d</string>
+    <string name="core_export_target_range">Zakres docelowy musi wynosić 40–400 mg/dL, a dolna granica być niższa od górnej</string>
+    <string name="core_export_scan_range">Częstotliwość skanowania musi wynosić od 1 do 1440 minut</string>
+    <string name="core_export_min_interval_range">Minimalny odstęp musi wynosić od 1 do 86400 sekund</string>
 </resources>

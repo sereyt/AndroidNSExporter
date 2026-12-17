@@ -15,6 +15,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /** Stores all profiles in the app-private files directory. */
@@ -231,6 +233,7 @@ public class ProfileStore {
         File backup = new File(parent, FILE_NAME + ".corrupt-"
                 + System.currentTimeMillis());
         if (file.renameTo(backup)) {
+            pruneCorrupt(parent);
             return backup;
         }
         // If rename is not possible, copy the bytes so the next save does not
@@ -253,6 +256,7 @@ public class ProfileStore {
             out = null;
             //noinspection ResultOfMethodCallIgnored
             file.delete();
+            pruneCorrupt(parent);
             return backup;
         } catch (Exception e) {
             return null;
@@ -265,6 +269,32 @@ public class ProfileStore {
                 if (out != null) out.close();
             } catch (Exception ignored) {
             }
+        }
+    }
+
+    private static void pruneCorrupt(File parent) {
+        File[] files = parent.listFiles();
+        if (files == null) {
+            return;
+        }
+        ArrayList<File> backups = new ArrayList<>();
+        for (File f : files) {
+            if (f.getName().startsWith(FILE_NAME + ".corrupt-")) {
+                backups.add(f);
+            }
+        }
+        if (backups.size() <= 3) {
+            return;
+        }
+        Collections.sort(backups, new Comparator<File>() {
+            @Override
+            public int compare(File a, File b) {
+                return Long.compare(b.lastModified(), a.lastModified());
+            }
+        });
+        for (int i = 3; i < backups.size(); i++) {
+            //noinspection ResultOfMethodCallIgnored
+            backups.get(i).delete();
         }
     }
 

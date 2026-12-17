@@ -262,4 +262,8 @@
     <string name="password_min_length">Password must be at least 8 characters</string>
     <string name="core_ns_too_many_redirects">Nightscout: too many redirects</string>
     <string name="core_lv_too_many_redirects">LibreView: too many redirects</string>
+    <string name="edit_value_range">%1$s must be between %2$d and %3$d</string>
+    <string name="core_export_target_range">Target range must be 40–400 mg/dL and low must be below high</string>
+    <string name="core_export_scan_range">Scan frequency must be between 1 and 1440 minutes</string>
+    <string name="core_export_min_interval_range">Minimum interval must be between 1 and 86400 seconds</string>
 </resources>

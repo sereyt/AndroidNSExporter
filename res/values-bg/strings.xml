@@ -262,4 +262,8 @@
     <string name="password_min_length">Паролата трябва да е поне 8 знака</string>
     <string name="core_ns_too_many_redirects">Nightscout: твърде много пренасочвания</string>
     <string name="core_lv_too_many_redirects">LibreView: твърде много пренасочвания</string>
+    <string name="edit_value_range">%1$s трябва да е между %2$d и %3$d</string>
+    <string name="core_export_target_range">Целевият диапазон трябва да е 40–400 mg/dL и долната граница да е под горната</string>
+    <string name="core_export_scan_range">Честотата на сканиране трябва да е между 1 и 1440 минути</string>
+    <string name="core_export_min_interval_range">Минималният интервал трябва да е между 1 и 86400 секунди</string>
 </resources>

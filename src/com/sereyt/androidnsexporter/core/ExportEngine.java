@@ -200,9 +200,23 @@ public final class ExportEngine {
             throw validation(Messages.get("core_export_min_interval_positive",
                     "Minimum interval must be greater than zero"));
         }
+        if (p.minIntervalSec > Profile.MAX_MIN_INTERVAL_SEC) {
+            throw validation(Messages.get("core_export_min_interval_range",
+                    "Minimum interval must be between 1 and 86400 seconds"));
+        }
         if (p.scanFrequencyMin <= 0) {
             throw validation(Messages.get("core_export_scan_positive",
                     "Scan frequency must be greater than zero"));
+        }
+        if (p.scanFrequencyMin > Profile.MAX_SCAN_FREQUENCY_MIN) {
+            throw validation(Messages.get("core_export_scan_range",
+                    "Scan frequency must be between 1 and 1440 minutes"));
+        }
+        if (p.targetLow < Profile.MIN_TARGET || p.targetLow > Profile.MAX_TARGET
+                || p.targetHigh < Profile.MIN_TARGET || p.targetHigh > Profile.MAX_TARGET
+                || p.targetHigh <= p.targetLow) {
+            throw validation(Messages.get("core_export_target_range",
+                    "Target range must be 40–400 mg/dL and low must be below high"));
         }
         if (!p.exportScheduled && !p.exportUnscheduled && !p.exportInsulin && !p.exportFood) {
             throw validation(Messages.get("core_export_no_measurements",
