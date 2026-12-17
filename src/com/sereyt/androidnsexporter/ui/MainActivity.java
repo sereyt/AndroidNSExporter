@@ -428,6 +428,8 @@ public class MainActivity extends ThemedActivity {
         toCal = (Calendar) now.clone();
 
         if (p.lastExportToMillis > 0) {
+            // The period is inclusive: a record exactly at the previous To may be
+            // sent again. This is intentional; the Go reference uses a strict cursor.
             fromCal = Calendar.getInstance();
             fromCal.setTimeInMillis(p.lastExportToMillis);
             fromCal.set(Calendar.SECOND, 0);
