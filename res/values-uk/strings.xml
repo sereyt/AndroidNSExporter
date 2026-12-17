@@ -253,4 +253,8 @@
     <string name="edit_export_unscheduled_hint">Записи для сканувань із того самого потоку. Середній крок — частота сканувань.</string>
     <string name="edit_export_insulin_hint">Уколи та болюси з Nightscout treatments.</string>
     <string name="edit_export_food_hint">Вуглеводи й прийоми їжі з Nightscout treatments.</string>
+    <string name="core_export_timeout_range">Тайм-аут має бути від 1 до 3600 секунд</string>
+    <string name="store_load_failed_backup">Не вдалося прочитати профілі. Пошкоджений файл збережено як %1$s</string>
+    <string name="crypto_encrypting">Шифрування налаштувань…</string>
+    <string name="crypto_decrypting">Розшифрування налаштувань…</string>
 </resources>

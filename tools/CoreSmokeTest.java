@@ -79,6 +79,16 @@ public class CoreSmokeTest {
                 + " unscheduled=" + r.unscheduled
                 + " insulin=" + r.insulin
                 + " food=" + r.food);
+        if ("1".equals(System.getenv("ASSERT_COUNTS")) && r.success) {
+            // Defaults of tools/mock-server.js: 5 days, minute data.
+            if (r.scheduled != 655 || r.insulin != 5 || r.food != 2) {
+                throw new AssertionError("unexpected deterministic counts: scheduled="
+                        + r.scheduled + " insulin=" + r.insulin + " food=" + r.food);
+            }
+            if (r.unscheduled < 70 || r.unscheduled > 100) {
+                throw new AssertionError("unexpected unscheduled count: " + r.unscheduled);
+            }
+        }
         LvClient.ImportResponse lv = r.lvResponse;
         if (lv != null) {
             System.out.println("libreview status=" + lv.resultStatus
@@ -90,6 +100,11 @@ public class CoreSmokeTest {
         }
         if (!r.success) {
             System.out.println("message=" + r.message);
+            if (r.failure != null) {
+                System.out.println("failure source=" + r.failure.getSource()
+                        + " kind=" + r.failure.getKind()
+                        + " http=" + r.failure.getHttpCode());
+            }
         }
         for (String w : r.warnings) {
             System.out.println("warning=" + w);

@@ -1,5 +1,7 @@
 # AndroidNSExporter
 
+![tests](https://github.com/sereyt/AndroidNSExporter/actions/workflows/tests.yml/badge.svg)
+
 Android-приложение для экспорта данных глюкозы, инсулина и еды из **Nightscout** в
 **LibreView**. Логика портирована с
 [`sereyt/nsexporter2libreview`](https://github.com/sereyt/nsexporter2libreview);
@@ -71,7 +73,7 @@ follows below.
   `osVersion` всегда = `Build.VERSION.SDK_INT`; поле только для чтения.
 - `uniqueIdentifier` = UUID v4, генерируется один раз и хранится в профиле.
   Его можно отредактировать или перегенерировать.
-- Таймауты Nightscout и LibreView задаются отдельно в секундах.
+- Таймауты Nightscout и LibreView задаются отдельно в секундах, допустимый диапазон — 1–3600 с.
 - Поддержка `apiToken` (JWT через `/api/v2/authorization/request/{token}`),
   `apiSecret` (SHA-1 в заголовке `api-secret`) и анонимного доступа.
   Если заданы оба секрета, приоритет у `apiSecret` — как в исходном проекте.
@@ -125,7 +127,9 @@ follows below.
 ## Профили и безопасность
 
 - Профили лежат в `profiles.json` во внутренней (закрытой) директории
-  приложения. `android:allowBackup="false"`.
+  приложения. `android:allowBackup="false"`. Запись идёт через временный файл,
+  `fsync` и rename. Если файл не читается, он сохраняется рядом как
+  `profiles.json.corrupt-<timestamp>`, а приложение показывает предупреждение.
 - Пароли, токены и API-секреты хранятся в этом файле **в открытом виде** —
   так же, как в конфиге CLI-версии. Шифрование через Android Keystore в этой
   версии не реализовано; доступ к файлу имеет только процесс приложения.
@@ -175,10 +179,10 @@ Go-версия просто читает готовое значение из �
 Результат:
 
 ```
-dist/AndroidNSExporter-0.9.1.apk
+dist/AndroidNSExporter-0.9.2.apk
 ```
 
-Пакет: `com.sereyt.androidnsexporter`, version 0.9.1, minSdk 26, targetSdk 36.
+Пакет: `com.sereyt.androidnsexporter`, version 0.9.2, minSdk 26, targetSdk 36.
 
 Структура:
 
@@ -231,7 +235,9 @@ tools/            локальный mock-сервер, JVM-тесты и README
 файл — JSON-конверт с метаданными и шифротекстом: имена, URL, логины, пароли,
 токены и API-секреты находятся только внутри **AES-256-GCM**. Ключ получается из
 пароля через **PBKDF2-HMAC-SHA256**, 120 000 итераций, со случайными salt и IV.
-Пароль не сохраняется в приложении и не пишется в лог.
+Пароль не сохраняется в приложении и не пишется в лог. Шифрование/расшифровка
+выполняются в фоне с индикатором прогресса; число итераций из файла ограничено
+600 000, чтобы повреждённый или подменённый файл не мог надолго подвесить UI.
 
 При импорте сначала выбирается файл, затем запрашивается пароль. Без правильного
 пароля расшифровать данные нельзя; при ошибке показывается сообщение. Забытый
@@ -266,7 +272,9 @@ tools/            локальный mock-сервер, JVM-тесты и README
   прерывают экспорт. В логе появляется строка `Export stopped: ...`.
 - **Интерфейс**: сырой HTML и длинное тело ответа не показываются. Показывается
   короткая причина (например, `Nightscout: HTTP 502: 502 Bad Gateway`), подсказка
-  для 401/403/5xx или сетевой ошибки и строка «Экспорт остановлен».
+  для 401/403/5xx или сетевой ошибки и строка «Экспорт остановлен». Ошибки
+  классифицируются структурированно (`source`, `kind`, `httpCode`), поэтому
+  подсказки не зависят от языка интерфейса.
 - **Секреты**: токены, пароли и API-секреты не пишутся; успешные ответы с
   данными измерений в лог не попадают. Для ошибок сохраняется только очищенный
   и укороченный фрагмент ответа.
@@ -307,7 +315,7 @@ email, `uniqueIdentifier`, имён профилей, request-тел и успе
 
 ## Передача другу
 
-Отправьте другу APK `AndroidNSExporter-0.9.1.apk`. Он устанавливает его вручную
+Отправьте другу APK `AndroidNSExporter-0.9.2.apk`. Он устанавливает его вручную
 (разрешив установку из неизвестного источника), при первом запуске выбирает
 язык, а затем создаёт собственный профиль: токены и пароли в APK не вшиты и
 друг вводит свои. Профили, логи и настройки хранятся только на его телефоне.
@@ -322,10 +330,12 @@ email, `uniqueIdentifier`, имён профилей, request-тел и успе
 приложения», просматривает лог и нажимает «Поделиться логом». Лог можно
 отправить в мессенджере или почтой; после просмотра его можно очистить.
 
-Версия 0.9.1 подписана тем же ключом, что и 0.9.0/0.8.0/0.7.0/0.6.0/0.5.0/0.4.0/0.3.0/0.2.0/0.1.0,
+Версия 0.9.2 подписана тем же ключом, что и 0.9.1/0.9.0/0.8.0/0.7.0/0.6.0/0.5.0/0.4.0/0.3.0/0.2.0/0.1.0,
 поэтому обновляется поверх них без потери профилей.
 
 ## Проверка ядра
+
+GitHub Actions запускает JVM-тесты на каждый push/PR (`.github/workflows/tests.yml`).
 
 `tools/CoreSmokeTest.java` запускает тот же `ExportEngine` на JVM. Все
 подключения берутся из переменных окружения; никакие секреты в репозитории не
@@ -333,11 +343,15 @@ email, `uniqueIdentifier`, имён профилей, request-тел и успе
 
 `tools/SettingsTransferSmokeTest.java` проверяет формат экспорта/импорта:
 сохранение всех полей, наличие шифрования, удачную расшифровку, отказ при
-неверном пароле и отказ при попытке импортировать незашифрованный файл.
+неверном пароле, отказ при попытке импортировать незашифрованный файл и
+отказ при завышенном числе итераций PBKDF2.
+
+`tools/ValidationSmokeTest.java` проверяет верхнюю границу таймаутов и
+структурированную классификацию ошибки валидации.
 
 Для проверки HTTP-ошибок используется `MOCK_ERROR` у mock-сервера:
 `ns_entries_502`, `ns_treatments_503`, `lv_auth_502`, `lv_import_503`,
-`lv_auth_reason`, `lv_auth_wrong_device`. При успешном прогоне `CoreSmokeTest` печатает `message=` с
+`lv_auth_reason`, `lv_auth_wrong_device`, `lv_import_no_result`. При успешном прогоне `CoreSmokeTest` печатает `message=` с
 короткой причиной, а в `DIAG_LOG` видны HTTP-статус, endpoint, очищенное тело
 ошибки и строка `Export stopped`; сырого HTML в логе и сообщении нет.
 
@@ -355,14 +369,16 @@ javac -cp tools/lib/json-20240303.jar -d /tmp/nstest \
   src/com/sereyt/androidnsexporter/data/Profile.java \
   src/com/sereyt/androidnsexporter/data/SettingsTransfer.java \
   tools/CoreSmokeTest.java tools/DiagLogSmokeTest.java \
-  tools/SettingsTransferSmokeTest.java
-java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest
+  tools/SettingsTransferSmokeTest.java tools/ValidationSmokeTest.java
+ASSERT_COUNTS=1 java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest
 java -cp /tmp/nstest:tools/lib/json-20240303.jar DiagLogSmokeTest
 java -cp /tmp/nstest:tools/lib/json-20240303.jar SettingsTransferSmokeTest
+java -cp /tmp/nstest:tools/lib/json-20240303.jar ValidationSmokeTest
 ```
 
-Mock-сервер возвращает 5 дней минутных данных; детерминированные счётчики:
-scheduled 655, insulin 5, food 2; unscheduled примерно 80–85 (интервал
+Mock-сервер возвращает 5 дней минутных данных; `ASSERT_COUNTS=1` проверяет
+детерминированные счётчики: scheduled 655, insulin 5, food 2; unscheduled
+примерно 70–100 (интервал
 случайный). Импорт в mock возвращает status 0 и те же счётчики. Этот тест
 проверяет:
 - JWT-авторизацию Nightscout;

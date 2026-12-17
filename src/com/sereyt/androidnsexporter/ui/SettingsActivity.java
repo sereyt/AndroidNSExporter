@@ -26,6 +26,7 @@ import com.sereyt.androidnsexporter.data.SettingsTransfer;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 /** Profile management: list, tap to edit, create new. */
 public class SettingsActivity extends ThemedActivity {
@@ -354,18 +355,32 @@ public class SettingsActivity extends ThemedActivity {
             Ui.toast(this, getString(R.string.settings_export_no_profiles));
             return;
         }
+        final List<Profile> profiles = store.getProfiles();
+        final String currentId = store.getCurrentId();
         PasswordDialog.showExport(this, new PasswordDialog.Callback() {
             @Override
-            public void onPassword(String password) {
-                try {
-                    pendingExportJson = SettingsTransfer.exportEncrypted(
-                            store.getProfiles(), store.getCurrentId(), password);
-                } catch (Exception e) {
-                    Ui.dialog(SettingsActivity.this, getString(R.string.common_error),
-                            e.getMessage());
-                    return;
-                }
-                startExportDocument();
+            public void onPassword(final String password) {
+                CryptoTask.run(SettingsActivity.this, getString(R.string.crypto_encrypting),
+                        new Callable<String>() {
+                            @Override
+                            public String call() {
+                                return SettingsTransfer.exportEncrypted(
+                                        profiles, currentId, password);
+                            }
+                        },
+                        new CryptoTask.Callback<String>() {
+                            @Override
+                            public void onSuccess(String value) {
+                                pendingExportJson = value;
+                                startExportDocument();
+                            }
+
+                            @Override
+                            public void onError(Exception error) {
+                                Ui.dialog(SettingsActivity.this, getString(R.string.common_error),
+                                        error.getMessage());
+                            }
+                        });
             }
         });
     }
@@ -395,28 +410,28 @@ public class SettingsActivity extends ThemedActivity {
                     final String text = SettingsFileIo.read(getContentResolver(), uri);
                     PasswordDialog.showImport(this, new PasswordDialog.Callback() {
                         @Override
-                        public void onPassword(String password) {
-                            try {
-                                final SettingsTransfer.ImportData imported =
-                                        SettingsTransfer.parseEncrypted(text, password);
-                                new AlertDialog.Builder(SettingsActivity.this)
-                                        .setTitle(getString(R.string.import_confirm_title))
-                                        .setMessage(getString(R.string.import_confirm_message,
-                                                imported.profiles.size()))
-                                        .setPositiveButton(getString(R.string.import_confirm_positive),
-                                                new DialogInterface.OnClickListener() {
-                                                    @Override
-                                                    public void onClick(DialogInterface dialog,
-                                                                        int which) {
-                                                        importAll(imported);
-                                                    }
-                                                })
-                                        .setNegativeButton(getString(R.string.common_cancel), null)
-                                        .show();
-                            } catch (Exception e) {
-                                Ui.dialog(SettingsActivity.this, getString(R.string.common_error),
-                                        e.getMessage());
-                            }
+                        public void onPassword(final String password) {
+                            CryptoTask.run(SettingsActivity.this,
+                                    getString(R.string.crypto_decrypting),
+                                    new Callable<SettingsTransfer.ImportData>() {
+                                        @Override
+                                        public SettingsTransfer.ImportData call() {
+                                            return SettingsTransfer.parseEncrypted(text, password);
+                                        }
+                                    },
+                                    new CryptoTask.Callback<SettingsTransfer.ImportData>() {
+                                        @Override
+                                        public void onSuccess(SettingsTransfer.ImportData imported) {
+                                            showImportConfirm(imported);
+                                        }
+
+                                        @Override
+                                        public void onError(Exception error) {
+                                            Ui.dialog(SettingsActivity.this,
+                                                    getString(R.string.common_error),
+                                                    error.getMessage());
+                                        }
+                                    });
                         }
                     });
                 } catch (Exception e) {
@@ -437,6 +452,22 @@ public class SettingsActivity extends ThemedActivity {
             }
             pendingExportJson = null;
         }
+    }
+
+    private void showImportConfirm(final SettingsTransfer.ImportData imported) {
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.import_confirm_title))
+                .setMessage(getString(R.string.import_confirm_message,
+                        imported.profiles.size()))
+                .setPositiveButton(getString(R.string.import_confirm_positive),
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                importAll(imported);
+                            }
+                        })
+                .setNegativeButton(getString(R.string.common_cancel), null)
+                .show();
     }
 
     private void importAll(SettingsTransfer.ImportData data) {

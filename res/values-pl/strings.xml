@@ -253,4 +253,8 @@
     <string name="edit_export_unscheduled_hint">Wpisy skanów z tych samych danych. Średni krok: częstotliwość skanów.</string>
     <string name="edit_export_insulin_hint">Wstrzyknięcia i bolusy insuliny z Nightscout treatments.</string>
     <string name="edit_export_food_hint">Węglowodany i posiłki z Nightscout treatments.</string>
+    <string name="core_export_timeout_range">Limit czasu musi wynosić od 1 do 3600 sekund</string>
+    <string name="store_load_failed_backup">Nie można odczytać profili. Uszkodzony plik zapisano jako %1$s</string>
+    <string name="crypto_encrypting">Szyfrowanie ustawień…</string>
+    <string name="crypto_decrypting">Odszyfrowywanie ustawień…</string>
 </resources>

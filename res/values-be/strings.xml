@@ -253,4 +253,8 @@
     <string name="edit_export_unscheduled_hint">Запісы для сканаў з таго ж патоку. Сярэдні крок — частата сканаванняў.</string>
     <string name="edit_export_insulin_hint">Уколы і баллюсы з Nightscout treatments.</string>
     <string name="edit_export_food_hint">Вугляводы і прыёмы ежы з Nightscout treatments.</string>
+    <string name="core_export_timeout_range">Таймаўт павінен быць ад 1 да 3600 секунд</string>
+    <string name="store_load_failed_backup">Не ўдалося прачытаць профілі. Пашкоджаны файл захаваны як %1$s</string>
+    <string name="crypto_encrypting">Шыфраванне налад…</string>
+    <string name="crypto_decrypting">Расшыфроўка налад…</string>
 </resources>

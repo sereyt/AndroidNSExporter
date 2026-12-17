@@ -253,4 +253,8 @@
     <string name="edit_export_unscheduled_hint">Scan-like readings from the same data. Average step: scan frequency.</string>
     <string name="edit_export_insulin_hint">Insulin injections and boluses from Nightscout treatments.</string>
     <string name="edit_export_food_hint">Carbohydrate and food entries from Nightscout treatments.</string>
+    <string name="core_export_timeout_range">Timeout must be between 1 and 3600 seconds</string>
+    <string name="store_load_failed_backup">Could not read profiles. The damaged file was saved as %1$s</string>
+    <string name="crypto_encrypting">Encrypting settings…</string>
+    <string name="crypto_decrypting">Decrypting settings…</string>
 </resources>

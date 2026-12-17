@@ -129,6 +129,10 @@ const server = http.createServer((req, res) => {
                 sendHtml(res, 503, '503 Service Unavailable', 'mock import unavailable');
                 return;
             }
+            if (ERROR === 'lv_import_no_result') {
+                send(res, 200, { status: 0, reason: '' });
+                return;
+            }
             let payload = null;
             try {
                 payload = JSON.parse(body);

@@ -1,0 +1,50 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  jvm-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Download test-only JSON-java
+        run: |
+          mkdir -p tools/lib
+          curl -fsSL -o tools/lib/json-20240303.jar \
+            https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+
+      - name: Compile JVM tests
+        run: |
+          mkdir -p /tmp/nstest
+          javac -cp tools/lib/json-20240303.jar -d /tmp/nstest \
+            $(find src/com/sereyt/androidnsexporter/core -name '*.java') \
+            src/com/sereyt/androidnsexporter/data/Profile.java \
+            src/com/sereyt/androidnsexporter/data/SettingsTransfer.java \
+            tools/CoreSmokeTest.java tools/DiagLogSmokeTest.java \
+            tools/SettingsTransferSmokeTest.java tools/ValidationSmokeTest.java
+
+      - name: Run JVM tests against the local mock
+        run: |
+          set -e
+          cd tools
+          MOCK_MODE=full node mock-server.js >/tmp/mock.log 2>&1 &
+          MOCK_PID=$!
+          trap 'kill $MOCK_PID 2>/dev/null || true' EXIT
+          sleep 1
+          cd ..
+          ASSERT_COUNTS=1 java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest
+          java -cp /tmp/nstest:tools/lib/json-20240303.jar DiagLogSmokeTest
+          java -cp /tmp/nstest:tools/lib/json-20240303.jar SettingsTransferSmokeTest
+          java -cp /tmp/nstest:tools/lib/json-20240303.jar ValidationSmokeTest

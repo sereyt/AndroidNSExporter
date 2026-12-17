@@ -11,6 +11,9 @@ import java.util.UUID;
  */
 public class Profile {
 
+    /** Upper bound used for Nightscout and LibreView request timeouts. */
+    public static final int MAX_TIMEOUT_SECONDS = 3600;
+
     public String id = "";
     public String name = "";
 

@@ -30,6 +30,7 @@ import java.net.URL;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 /** Transactional editor for one profile (all settings and credentials). */
 public class ProfileEditActivity extends ThemedActivity {
@@ -352,16 +353,28 @@ public class ProfileEditActivity extends ThemedActivity {
         DeviceInfo.fill(profile);
         PasswordDialog.showExport(this, new PasswordDialog.Callback() {
             @Override
-            public void onPassword(String password) {
-                try {
-                    pendingExportJson = SettingsTransfer.exportEncrypted(
-                            Collections.singletonList(profile), profile.id, password);
-                } catch (Exception e) {
-                    Ui.dialog(ProfileEditActivity.this, getString(R.string.common_error),
-                            e.getMessage());
-                    return;
-                }
-                startExportDocument();
+            public void onPassword(final String password) {
+                CryptoTask.run(ProfileEditActivity.this, getString(R.string.crypto_encrypting),
+                        new Callable<String>() {
+                            @Override
+                            public String call() {
+                                return SettingsTransfer.exportEncrypted(
+                                        Collections.singletonList(profile), profile.id, password);
+                            }
+                        },
+                        new CryptoTask.Callback<String>() {
+                            @Override
+                            public void onSuccess(String value) {
+                                pendingExportJson = value;
+                                startExportDocument();
+                            }
+
+                            @Override
+                            public void onError(Exception error) {
+                                Ui.dialog(ProfileEditActivity.this,
+                                        getString(R.string.common_error), error.getMessage());
+                            }
+                        });
             }
         });
     }
@@ -384,15 +397,28 @@ public class ProfileEditActivity extends ThemedActivity {
                     final String text = SettingsFileIo.read(getContentResolver(), uri);
                     PasswordDialog.showImport(this, new PasswordDialog.Callback() {
                         @Override
-                        public void onPassword(String password) {
-                            try {
-                                SettingsTransfer.ImportData imported =
-                                        SettingsTransfer.parseEncrypted(text, password);
-                                showImportedProfiles(imported);
-                            } catch (Exception e) {
-                                Ui.dialog(ProfileEditActivity.this, getString(R.string.common_error),
-                                        e.getMessage());
-                            }
+                        public void onPassword(final String password) {
+                            CryptoTask.run(ProfileEditActivity.this,
+                                    getString(R.string.crypto_decrypting),
+                                    new Callable<SettingsTransfer.ImportData>() {
+                                        @Override
+                                        public SettingsTransfer.ImportData call() {
+                                            return SettingsTransfer.parseEncrypted(text, password);
+                                        }
+                                    },
+                                    new CryptoTask.Callback<SettingsTransfer.ImportData>() {
+                                        @Override
+                                        public void onSuccess(SettingsTransfer.ImportData imported) {
+                                            showImportedProfiles(imported);
+                                        }
+
+                                        @Override
+                                        public void onError(Exception error) {
+                                            Ui.dialog(ProfileEditActivity.this,
+                                                    getString(R.string.common_error),
+                                                    error.getMessage());
+                                        }
+                                    });
                         }
                     });
                 } catch (Exception e) {
@@ -535,6 +561,10 @@ public class ProfileEditActivity extends ThemedActivity {
         validateHttpUrl(profile.lvEndpoint, "LibreView API endpoint");
         profile.lvTimeoutSec = positiveInt(lvTimeoutField,
                 getString(R.string.edit_timeout_lv_label));
+        if (profile.nsTimeoutSec > Profile.MAX_TIMEOUT_SECONDS
+                || profile.lvTimeoutSec > Profile.MAX_TIMEOUT_SECONDS) {
+            throw new IllegalArgumentException(getString(R.string.core_export_timeout_range));
+        }
         profile.setDevice = setDeviceCheck.isChecked();
 
         profile.uniqueIdentifier = text(uniqueIdField);

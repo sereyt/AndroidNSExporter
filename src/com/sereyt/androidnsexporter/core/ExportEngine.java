@@ -38,6 +38,7 @@ public final class ExportEngine {
         public int insulin;
         public int food;
         public LvClient.ImportResponse lvResponse;
+        public ExportException failure;
         public final List<String> warnings = new ArrayList<>();
     }
 
@@ -133,61 +134,82 @@ public final class ExportEngine {
                     + ", food=" + response.foodCount);
             return result;
         } catch (Exception e) {
+            ExportException failure = e instanceof ExportException
+                    ? (ExportException) e
+                    : new ExportException(ExportException.Source.APP,
+                            ExportException.Kind.OTHER, 0,
+                            e.getMessage() == null ? e.getClass().getSimpleName()
+                                    : e.getMessage(), e);
             result.success = false;
-            result.message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            result.failure = failure;
+            result.message = failure.getMessage() == null
+                    ? e.getClass().getSimpleName() : failure.getMessage();
             // Expected network/API failures are already described by message.
             // Avoid writing full exception stacks that may echo response body
             // fragments (and therefore measurement data) into the shared log.
             DiagLog.error("Export stopped: " + result.message
-                    + " (" + e.getClass().getSimpleName() + ")");
+                    + " (" + e.getClass().getSimpleName()
+                    + ", source=" + failure.getSource()
+                    + ", kind=" + failure.getKind()
+                    + ", http=" + failure.getHttpCode() + ")");
             return result;
         }
     }
 
+    private static ExportException validation(String message) {
+        return new ExportException(ExportException.Source.APP,
+                ExportException.Kind.VALIDATION, 0, message);
+    }
+
     private static void validate(Profile p, long fromMs, long toMs) throws ExportException {
         if (p == null) {
-            throw new ExportException(Messages.get("core_export_profile_missing",
+            throw validation(Messages.get("core_export_profile_missing",
                     "No profile selected"));
         }
         if (p.nsUrl == null || p.nsUrl.trim().isEmpty()) {
-            throw new ExportException(Messages.get("core_ns_url_missing",
+            throw validation(Messages.get("core_ns_url_missing",
                     "Nightscout: URL is not set"));
         }
         if (p.lvEndpoint == null || p.lvEndpoint.trim().isEmpty()) {
-            throw new ExportException(Messages.get("core_lv_endpoint_missing",
+            throw validation(Messages.get("core_lv_endpoint_missing",
                     "LibreView: API endpoint is not set"));
         }
         if (p.lvUsername == null || p.lvUsername.trim().isEmpty()
                 || p.lvPassword == null || p.lvPassword.isEmpty()) {
-            throw new ExportException(Messages.get("core_export_lv_credentials_missing",
+            throw validation(Messages.get("core_export_lv_credentials_missing",
                     "LibreView: login or password is not set"));
         }
         if (p.uniqueIdentifier == null || p.uniqueIdentifier.trim().isEmpty()) {
-            throw new ExportException(Messages.get("core_export_lv_device_id_missing",
+            throw validation(Messages.get("core_export_lv_device_id_missing",
                     "LibreView: uniqueIdentifier is not set"));
         }
         if (p.hardwareDescriptor == null || p.hardwareDescriptor.trim().isEmpty()) {
-            throw new ExportException(Messages.get("core_export_lv_hardware_missing",
+            throw validation(Messages.get("core_export_lv_hardware_missing",
                     "LibreView: hardwareDescriptor is not set"));
         }
         if (p.nsTimeoutSec <= 0 || p.lvTimeoutSec <= 0) {
-            throw new ExportException(Messages.get("core_export_timeout_positive",
+            throw validation(Messages.get("core_export_timeout_positive",
                     "Timeout must be greater than zero"));
         }
+        if (p.nsTimeoutSec > Profile.MAX_TIMEOUT_SECONDS
+                || p.lvTimeoutSec > Profile.MAX_TIMEOUT_SECONDS) {
+            throw validation(Messages.get("core_export_timeout_range",
+                    "Timeout must be between 1 and 3600 seconds"));
+        }
         if (p.minIntervalSec <= 0) {
-            throw new ExportException(Messages.get("core_export_min_interval_positive",
+            throw validation(Messages.get("core_export_min_interval_positive",
                     "Minimum interval must be greater than zero"));
         }
         if (p.scanFrequencyMin <= 0) {
-            throw new ExportException(Messages.get("core_export_scan_positive",
+            throw validation(Messages.get("core_export_scan_positive",
                     "Scan frequency must be greater than zero"));
         }
         if (!p.exportScheduled && !p.exportUnscheduled && !p.exportInsulin && !p.exportFood) {
-            throw new ExportException(Messages.get("core_export_no_measurements",
+            throw validation(Messages.get("core_export_no_measurements",
                     "Select at least one data type for export"));
         }
         if (fromMs <= 0 || toMs <= 0 || toMs <= fromMs) {
-            throw new ExportException(Messages.get("core_export_invalid_period",
+            throw validation(Messages.get("core_export_invalid_period",
                     "Invalid period: the From date must be earlier than the To date"));
         }
     }

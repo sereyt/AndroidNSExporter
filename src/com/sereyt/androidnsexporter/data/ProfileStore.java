@@ -54,10 +54,19 @@ public class ProfileStore {
                 currentId = profiles.isEmpty() ? "" : profiles.get(0).id;
             }
         } catch (Exception e) {
-            loadError = Messages.get("store_load_failed", "Could not read profiles");
             // Do not log the exception text or the file contents: the profile
             // file contains credentials and a JSON parse error can echo them.
-            DiagLog.error("Profile store load failed (profile file is unreadable)");
+            File backup = backupCorrupt(file);
+            if (backup != null) {
+                loadError = Messages.get("store_load_failed_backup",
+                        "Could not read profiles. The damaged file was saved as %1$s",
+                        backup.getName());
+                DiagLog.error("Profile store load failed; damaged file moved to "
+                        + backup.getName());
+            } else {
+                loadError = Messages.get("store_load_failed", "Could not read profiles");
+                DiagLog.error("Profile store load failed (profile file is unreadable)");
+            }
             profiles.clear();
             currentId = "";
         }
@@ -179,6 +188,7 @@ public class ProfileStore {
             out = new FileOutputStream(tmp);
             out.write(root.toString().getBytes(StandardCharsets.UTF_8));
             out.flush();
+            out.getFD().sync();
         } finally {
             if (out != null) {
                 out.close();
@@ -193,6 +203,7 @@ public class ProfileStore {
                 direct = new FileOutputStream(file);
                 direct.write(root.toString().getBytes(StandardCharsets.UTF_8));
                 direct.flush();
+                direct.getFD().sync();
             } finally {
                 if (direct != null) {
                     direct.close();
@@ -206,6 +217,54 @@ public class ProfileStore {
             file.setReadable(true, true);
             file.setWritable(true, true);
         } catch (Exception ignored) {
+        }
+    }
+
+    private static File backupCorrupt(File file) {
+        if (file == null || !file.exists()) {
+            return null;
+        }
+        File parent = file.getParentFile();
+        if (parent == null) {
+            return null;
+        }
+        File backup = new File(parent, FILE_NAME + ".corrupt-"
+                + System.currentTimeMillis());
+        if (file.renameTo(backup)) {
+            return backup;
+        }
+        // If rename is not possible, copy the bytes so the next save does not
+        // destroy the only recoverable copy.
+        FileInputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = new FileInputStream(file);
+            out = new FileOutputStream(backup);
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                out.write(buffer, 0, n);
+            }
+            out.flush();
+            out.getFD().sync();
+            in.close();
+            in = null;
+            out.close();
+            out = null;
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+            return backup;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try {
+                if (in != null) in.close();
+            } catch (Exception ignored) {
+            }
+            try {
+                if (out != null) out.close();
+            } catch (Exception ignored) {
+            }
         }
     }
 

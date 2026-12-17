@@ -28,6 +28,7 @@ import android.widget.TimePicker;
 import com.sereyt.androidnsexporter.R;
 import com.sereyt.androidnsexporter.core.DiagLog;
 import com.sereyt.androidnsexporter.core.ExportEngine;
+import com.sereyt.androidnsexporter.core.ExportException;
 import com.sereyt.androidnsexporter.core.TimeUtil;
 import com.sereyt.androidnsexporter.data.DeviceInfo;
 import com.sereyt.androidnsexporter.data.Profile;
@@ -38,7 +39,6 @@ import java.net.URI;
 import java.text.NumberFormat;
 import java.util.Calendar;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -379,7 +379,7 @@ public class MainActivity extends ThemedActivity {
             datesInitialized = false;
             statusCard.setVisibility(View.GONE);
             if (!store.getLoadError().isEmpty()) {
-                Ui.toast(this, getString(R.string.main_load_error, store.getLoadError()));
+                Ui.dialog(this, getString(R.string.common_error), store.getLoadError());
             }
             return;
         }
@@ -707,24 +707,28 @@ public class MainActivity extends ThemedActivity {
             String message = result.message == null || result.message.trim().isEmpty()
                     ? getString(R.string.main_export_error_unknown) : result.message;
             StringBuilder sb = new StringBuilder(message);
-            String lower = message.toLowerCase(Locale.ROOT);
-            boolean ns = lower.contains("nightscout");
-            boolean lv = lower.contains("libreview");
-            boolean httpAuth = lower.contains("http 401") || lower.contains("http 403");
-            boolean httpServer = lower.contains("http 429")
-                    || lower.contains("http 500") || lower.contains("http 501")
-                    || lower.contains("http 502") || lower.contains("http 503")
-                    || lower.contains("http 504");
-            String compact = lower.replace(" ", "");
-            boolean wrongDevice = lv && compact.contains("wrongdeviceforuser")
+            ExportException failure = result.failure;
+            ExportException.Source source = failure == null
+                    ? ExportException.Source.APP : failure.getSource();
+            ExportException.Kind kind = failure == null
+                    ? ExportException.Kind.OTHER : failure.getKind();
+            int httpCode = failure == null ? 0 : failure.getHttpCode();
+            boolean ns = source == ExportException.Source.NIGHTSCOUT;
+            boolean lv = source == ExportException.Source.LIBREVIEW;
+            boolean httpAuth = kind == ExportException.Kind.HTTP
+                    && (httpCode == 401 || httpCode == 403);
+            boolean httpServer = kind == ExportException.Kind.NETWORK
+                    || (kind == ExportException.Kind.HTTP
+                    && (httpCode == 429 || httpCode >= 500));
+            boolean wrongDevice = kind == ExportException.Kind.WRONG_DEVICE
                     && current != null && current.id.equals(profileId) && !current.setDevice;
-            if (lv && (lower.contains("invaliduserorpassword") || httpAuth)) {
+            if (lv && (kind == ExportException.Kind.AUTH || httpAuth)) {
                 sb.append("\n").append(getString(R.string.main_export_error_credentials_hint));
             }
-            if (ns && httpAuth) {
+            if (ns && (kind == ExportException.Kind.AUTH || httpAuth)) {
                 sb.append("\n").append(getString(R.string.main_export_error_ns_auth_hint));
             }
-            if (httpServer || lower.contains("network error") || lower.contains("ошибка сети")) {
+            if (httpServer) {
                 sb.append("\n").append(getString(R.string.main_export_error_server_hint));
             }
             if (wrongDevice) {

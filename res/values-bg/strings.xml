@@ -253,4 +253,8 @@
     <string name="edit_export_unscheduled_hint">Записи за сканирания от същия поток. Средна стъпка — честота на сканиране.</string>
     <string name="edit_export_insulin_hint">Инжекции и болуси от Nightscout treatments.</string>
     <string name="edit_export_food_hint">Въглехидрати и приеми на храна от Nightscout treatments.</string>
+    <string name="core_export_timeout_range">Изчакването трябва да е между 1 и 3600 секунди</string>
+    <string name="store_load_failed_backup">Профилите не можаха да бъдат прочетени. Повреденият файл е запазен като %1$s</string>
+    <string name="crypto_encrypting">Криптиране на настройките…</string>
+    <string name="crypto_decrypting">Декриптиране на настройките…</string>
 </resources>

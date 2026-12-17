@@ -30,6 +30,7 @@ public final class SettingsTransfer {
     private static final String KDF = "PBKDF2WithHmacSHA256";
     private static final String CIPHER = "AES/GCM/NoPadding";
     private static final int ITERATIONS = 120_000;
+    private static final int MAX_ITERATIONS = 600_000;
     private static final int SALT_BYTES = 16;
     private static final int IV_BYTES = 12;
     private static final int KEY_BITS = 256;
@@ -114,7 +115,7 @@ public final class SettingsTransfer {
         String cipherName = root.optString("cipher", "");
         int iterations = root.optInt("iterations", 0);
         if (version != VERSION || !KDF.equals(kdf) || !CIPHER.equals(cipherName)
-                || iterations < 10_000 || iterations > 2_000_000) {
+                || iterations < 10_000 || iterations > MAX_ITERATIONS) {
             throw new IllegalArgumentException(Messages.get("transfer_unsupported_encryption",
                     "Unsupported encryption format"));
         }

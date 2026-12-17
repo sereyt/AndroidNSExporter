@@ -43,7 +43,7 @@ public class NsClient {
             raw = raw.substring(0, raw.length() - 1);
         }
         if (raw.isEmpty()) {
-            throw new ExportException(Messages.get("core_ns_url_missing",
+            throw fail(ExportException.Kind.VALIDATION, 0, Messages.get("core_ns_url_missing",
                     "Nightscout: URL is not set"));
         }
         try {
@@ -51,15 +51,17 @@ public class NsClient {
             String protocol = u.getProtocol();
             if (!("http".equalsIgnoreCase(protocol) || "https".equalsIgnoreCase(protocol))
                     || u.getHost() == null || u.getHost().isEmpty()) {
-                throw new ExportException(Messages.get("core_ns_url_scheme",
+                throw fail(ExportException.Kind.VALIDATION, 0, Messages.get("core_ns_url_scheme",
                         "Nightscout: URL must start with http:// or https://"));
             }
         } catch (MalformedURLException e) {
-            throw new ExportException(Messages.get("core_ns_url_invalid",
+            throw fail(ExportException.Kind.VALIDATION, 0, Messages.get("core_ns_url_invalid",
                     "Nightscout: invalid URL"));
         }
         this.baseUrl = raw;
-        this.timeoutMs = Math.max(1, profile.nsTimeoutSec) * 1000;
+        long timeout = Math.min(Profile.MAX_TIMEOUT_SECONDS,
+                Math.max(1, profile.nsTimeoutSec)) * 1000L;
+        this.timeoutMs = (int) timeout;
 
         String token = profile.nsApiToken == null ? "" : profile.nsApiToken.trim();
         String secret = profile.nsApiSecret == null ? "" : profile.nsApiSecret.trim();
@@ -67,6 +69,7 @@ public class NsClient {
         if (!secret.isEmpty()) {
             this.apiSecretHash = sha1Hex(secret);
             this.apiSecretHeader = this.apiSecretHash;
+            DiagLog.registerSecret(this.apiSecretHash);
         } else {
             this.apiSecretHash = "";
             this.apiSecretHeader = "";
@@ -99,7 +102,7 @@ public class NsClient {
             if (reason.isEmpty()) {
                 reason = HttpText.statusReason(res.code);
             }
-            throw new ExportException(Messages.get("core_ns_http",
+            throw fail(ExportException.Kind.HTTP, res.code, Messages.get("core_ns_http",
                     "Nightscout: HTTP %d%s", res.code, ": " + reason));
         }
         try {
@@ -111,7 +114,7 @@ public class NsClient {
             }
             DiagLog.error("Nightscout: invalid JSON from " + safePath(url)
                     + ": " + HttpText.excerpt(res.body, 1000));
-            throw new ExportException(Messages.get("core_ns_bad_response",
+            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get("core_ns_bad_response",
                     "Nightscout: %s", detail));
         }
     }
@@ -154,7 +157,7 @@ public class NsClient {
         } catch (IOException e) {
             DiagLog.error("Nightscout: network error for " + safePath(url)
                     + ": " + safeMessage(e));
-            throw new ExportException(Messages.get("core_ns_network_error",
+            throw fail(ExportException.Kind.NETWORK, 0, Messages.get("core_ns_network_error",
                     "Nightscout: network error: %s", safeMessage(e)));
         } finally {
             if (conn != null) {
@@ -174,7 +177,7 @@ public class NsClient {
             if (reason.isEmpty()) {
                 reason = HttpText.statusReason(res.code);
             }
-            throw new ExportException(Messages.get("core_ns_jwt_http",
+            throw fail(ExportException.Kind.HTTP, res.code, Messages.get("core_ns_jwt_http",
                     "Nightscout: could not obtain JWT (HTTP %d)%s",
                     res.code, ": " + reason));
         }
@@ -185,7 +188,7 @@ public class NsClient {
                 String message = o.optString("message", o.optString("reason", ""));
                 DiagLog.error("Nightscout: JWT response has no token"
                         + (message.isEmpty() ? "" : ": " + message));
-                throw new ExportException(Messages.get("core_ns_jwt_failed",
+                throw fail(ExportException.Kind.AUTH, 0, Messages.get("core_ns_jwt_failed",
                         "Nightscout: could not obtain JWT%s",
                         message.isEmpty() ? "" : ": " + message));
             }
@@ -196,9 +199,13 @@ public class NsClient {
         } catch (JSONException e) {
             DiagLog.error("Nightscout: invalid JWT response: "
                     + HttpText.excerpt(res.body, 1000));
-            throw new ExportException(Messages.get("core_ns_jwt_bad_response",
+            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get("core_ns_jwt_bad_response",
                     "Nightscout: invalid response while obtaining JWT"));
         }
+    }
+
+    private static ExportException fail(ExportException.Kind kind, int httpCode, String message) {
+        return new ExportException(ExportException.Source.NIGHTSCOUT, kind, httpCode, message);
     }
 
     private static String safePath(String url) {
@@ -239,7 +246,7 @@ public class NsClient {
         try {
             return URLEncoder.encode(value, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            throw new ExportException(Messages.get("core_ns_encode_failed",
+            throw fail(ExportException.Kind.OTHER, 0, Messages.get("core_ns_encode_failed",
                     "Nightscout: could not encode the request"));
         }
     }
@@ -255,7 +262,7 @@ public class NsClient {
             }
             return sb.toString();
         } catch (Exception e) {
-            throw new ExportException(Messages.get("core_ns_secret_failed",
+            throw fail(ExportException.Kind.OTHER, 0, Messages.get("core_ns_secret_failed",
                     "Nightscout: could not compute api-secret"));
         }
     }

@@ -81,6 +81,20 @@ public class SettingsTransferSmokeTest {
         if (!plaintextRejected) {
             throw new AssertionError("unencrypted settings were accepted for password import");
         }
+        boolean tooManyIterationsRejected = false;
+        try {
+            SettingsTransfer.parseEncrypted(
+                    "{\"format\":\"settings-encrypted\",\"version\":1,"
+                            + "\"kdf\":\"PBKDF2WithHmacSHA256\",\"iterations\":700000,"
+                            + "\"salt\":\"\",\"cipher\":\"AES/GCM/NoPadding\","
+                            + "\"iv\":\"\",\"data\":\"\"}",
+                    password);
+        } catch (IllegalArgumentException e) {
+            tooManyIterationsRejected = true;
+        }
+        if (!tooManyIterationsRejected) {
+            throw new AssertionError("excessive PBKDF2 iterations were accepted");
+        }
         System.out.println("settings transfer ok");
     }
 }

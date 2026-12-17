@@ -32,7 +32,7 @@ public class LvClient {
             raw = raw.substring(0, raw.length() - 1);
         }
         if (raw.isEmpty()) {
-            throw new ExportException(Messages.get("core_lv_endpoint_missing",
+            throw fail(ExportException.Kind.VALIDATION, 0, Messages.get("core_lv_endpoint_missing",
                     "LibreView: API endpoint is not set"));
         }
         try {
@@ -40,15 +40,17 @@ public class LvClient {
             String protocol = u.getProtocol();
             if (!("http".equalsIgnoreCase(protocol) || "https".equalsIgnoreCase(protocol))
                     || u.getHost() == null || u.getHost().isEmpty()) {
-                throw new ExportException(Messages.get("core_lv_endpoint_scheme",
+                throw fail(ExportException.Kind.VALIDATION, 0, Messages.get("core_lv_endpoint_scheme",
                         "LibreView: API endpoint must start with http:// or https://"));
             }
         } catch (MalformedURLException e) {
-            throw new ExportException(Messages.get("core_lv_endpoint_invalid",
+            throw fail(ExportException.Kind.VALIDATION, 0, Messages.get("core_lv_endpoint_invalid",
                     "LibreView: invalid API endpoint"));
         }
         this.baseUrl = raw;
-        this.timeoutMs = Math.max(1, profile.lvTimeoutSec) * 1000;
+        long timeout = Math.min(Profile.MAX_TIMEOUT_SECONDS,
+                Math.max(1, profile.lvTimeoutSec)) * 1000L;
+        this.timeoutMs = (int) timeout;
     }
 
     public String authenticate() throws ExportException {
@@ -62,7 +64,7 @@ public class LvClient {
             request.put("Domain", profile.lvDomain);
             request.put("Password", profile.lvPassword);
         } catch (Exception e) {
-            throw new ExportException(Messages.get("core_lv_auth_request_failed",
+            throw fail(ExportException.Kind.OTHER, 0, Messages.get("core_lv_auth_request_failed",
                     "LibreView: could not build the authentication request"));
         }
 
@@ -72,7 +74,7 @@ public class LvClient {
             if (reason.isEmpty()) {
                 reason = HttpText.statusReason(res.code);
             }
-            throw new ExportException(Messages.get("core_lv_http",
+            throw fail(ExportException.Kind.HTTP, res.code, Messages.get("core_lv_http",
                     "LibreView: HTTP %d%s", res.code, ": " + friendlyReason(reason, "")));
         }
         JSONObject json;
@@ -81,7 +83,7 @@ public class LvClient {
         } catch (Exception e) {
             DiagLog.error("LibreView: invalid authentication response: "
                     + HttpText.excerpt(res.body, 1000));
-            throw new ExportException(Messages.get("core_lv_auth_bad_response",
+            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get("core_lv_auth_bad_response",
                     "LibreView: invalid authentication response"));
         }
         String reason = json.optString("reason", "");
@@ -93,8 +95,9 @@ public class LvClient {
                     Messages.get("core_lv_token_missing", "could not obtain a token"));
             DiagLog.error("LibreView: authentication rejected: status=" + status
                     + ", reason=" + friendly);
-            throw new ExportException(Messages.get("core_lv_auth_failed",
-                    "LibreView: %s", friendly));
+            throw fail(status == 20 && isWrongDeviceReason(reason)
+                    ? ExportException.Kind.WRONG_DEVICE : ExportException.Kind.AUTH,
+                    200, Messages.get("core_lv_auth_failed", "LibreView: %s", friendly));
         }
         DiagLog.registerSecret(token);
         DiagLog.info("LibreView: authentication accepted");
@@ -108,7 +111,7 @@ public class LvClient {
             if (reason.isEmpty()) {
                 reason = HttpText.statusReason(res.code);
             }
-            throw new ExportException(Messages.get("core_lv_http",
+            throw fail(ExportException.Kind.HTTP, res.code, Messages.get("core_lv_http",
                     "LibreView: HTTP %d%s", res.code, ": " + friendlyReason(reason, "")));
         }
         JSONObject json;
@@ -117,7 +120,7 @@ public class LvClient {
         } catch (Exception e) {
             DiagLog.error("LibreView: invalid import response: "
                     + HttpText.excerpt(res.body, 1000));
-            throw new ExportException(Messages.get("core_lv_import_bad_response",
+            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get("core_lv_import_bad_response",
                     "LibreView: invalid import response"));
         }
         int status = json.optInt("status", 0);
@@ -127,7 +130,7 @@ public class LvClient {
                     Messages.get("core_lv_import_error_default", "import failed"));
             DiagLog.error("LibreView: import rejected: status=" + status
                     + ", reason=" + friendly);
-            throw new ExportException(Messages.get("core_lv_import_failed",
+            throw fail(ExportException.Kind.SERVICE, 200, Messages.get("core_lv_import_failed",
                     "LibreView: %s", friendly));
         }
         JSONObject result = json.optJSONObject("result");
@@ -136,8 +139,10 @@ public class LvClient {
         response.topStatus = status;
         response.reason = reason;
         if (result == null) {
-            response.resultStatus = 0;
-            return response;
+            DiagLog.error("LibreView: import response has no result object");
+            throw fail(ExportException.Kind.INVALID_RESPONSE, 200,
+                    Messages.get("core_lv_import_bad_response",
+                            "LibreView: invalid import response"));
         }
         response.resultStatus = result.optInt("Status", 0);
         response.uploadId = result.optString("UploadId", "");
@@ -154,8 +159,8 @@ public class LvClient {
                     Messages.get("core_lv_status", "status %d", response.resultStatus));
             DiagLog.error("LibreView: import result rejected: resultStatus="
                     + response.resultStatus + ", reason=" + friendly);
-            throw new ExportException(Messages.get("core_lv_import_failed",
-                    "LibreView: %s", friendly));
+            throw fail(ExportException.Kind.SERVICE, 200,
+                    Messages.get("core_lv_import_failed", "LibreView: %s", friendly));
         }
         return response;
     }
@@ -165,7 +170,7 @@ public class LvClient {
         try {
             bytes = body.toString().getBytes(StandardCharsets.UTF_8);
         } catch (Exception e) {
-            throw new ExportException(Messages.get("core_lv_request_failed",
+            throw fail(ExportException.Kind.OTHER, 0, Messages.get("core_lv_request_failed",
                     "LibreView: could not build the request"));
         }
         HttpURLConnection conn = null;
@@ -201,13 +206,24 @@ public class LvClient {
             return new HttpResult(code, responseBody);
         } catch (IOException e) {
             DiagLog.error("LibreView: network error for " + path + ": " + safeMessage(e));
-            throw new ExportException(Messages.get("core_lv_network_error",
+            throw fail(ExportException.Kind.NETWORK, 0, Messages.get("core_lv_network_error",
                     "LibreView: network error: %s", safeMessage(e)));
         } finally {
             if (conn != null) {
                 conn.disconnect();
             }
         }
+    }
+
+    private static ExportException fail(ExportException.Kind kind, int httpCode, String message) {
+        return new ExportException(ExportException.Source.LIBREVIEW, kind, httpCode, message);
+    }
+
+    private static boolean isWrongDeviceReason(String reason) {
+        if (reason == null) {
+            return false;
+        }
+        return reason.replace(" ", "").equalsIgnoreCase("wrongDeviceForUser");
     }
 
     private static String friendlyReason(String reason, String fallback) {
