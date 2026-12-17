@@ -110,7 +110,7 @@ public final class ExportController {
         notifyChanged();
         try {
             ExportService.start(context);
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             DiagLog.error("Could not start export foreground service", e);
         }
         try {
@@ -120,7 +120,7 @@ public final class ExportController {
                     runExport(context, profile, exportFrom, exportTo);
                 }
             });
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             DiagLog.error("Could not start export", e);
             finish(context, internalFailure(e), "");
         }
@@ -128,7 +128,7 @@ public final class ExportController {
     }
 
     private void runExport(Context context, Profile profile, long exportFrom, long exportTo) {
-        ExportEngine.Result exportResult;
+        ExportEngine.Result exportResult = null;
         String error = "";
         try {
             try {
@@ -157,13 +157,17 @@ public final class ExportController {
                     DiagLog.error("Cursor save failed", e);
                 }
             }
-        } catch (Exception e) {
+        } catch (Throwable e) {
             exportResult = internalFailure(e);
+        } finally {
+            if (exportResult == null) {
+                exportResult = internalFailure(new RuntimeException("export worker failed"));
+            }
+            finish(context, exportResult, error);
         }
-        finish(context, exportResult, error);
     }
 
-    private static ExportEngine.Result internalFailure(Exception e) {
+    private static ExportEngine.Result internalFailure(Throwable e) {
         ExportEngine.Result result = new ExportEngine.Result();
         result.success = false;
         result.message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -184,18 +188,29 @@ public final class ExportController {
 
     private void finish(Context context, ExportEngine.Result exportResult, String error) {
         try {
-            ExportService.stop(context);
-        } catch (RuntimeException e) {
-            DiagLog.warn("Could not stop export foreground service");
+            try {
+                ExportService.stop(context);
+            } catch (RuntimeException e) {
+                DiagLog.warn("Could not stop export foreground service");
+            }
+        } finally {
+            synchronized (lock) {
+                running = false;
+                progress = "";
+                result = exportResult;
+                cursorError = error == null ? "" : error;
+                serial++;
+            }
+            notifyChanged();
         }
+    }
+
+    public void consumeResult(int stateSerial) {
         synchronized (lock) {
-            running = false;
-            progress = "";
-            result = exportResult;
-            cursorError = error == null ? "" : error;
-            serial++;
+            if (!running && result != null && serial == stateSerial) {
+                result = null;
+            }
         }
-        notifyChanged();
     }
 
     private void notifyChanged() {

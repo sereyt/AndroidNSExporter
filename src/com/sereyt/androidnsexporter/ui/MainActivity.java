@@ -56,6 +56,7 @@ public class MainActivity extends ThemedActivity {
     private int shownExportSerial = 0;
     private boolean pendingExportAfterNotification = false;
     private boolean loadErrorShown = false;
+    private static final String STATE_PENDING_EXPORT = "pending_export_after_notification";
     private final ExportController.Listener exportListener =
             new ExportController.Listener() {
                 @Override
@@ -86,6 +87,10 @@ public class MainActivity extends ThemedActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingExportAfterNotification = savedInstanceState.getBoolean(
+                    STATE_PENDING_EXPORT, false);
+        }
         LinearLayout root = buildRoot();
         setContentView(root);
         Ui.edgeToEdge(this, root);
@@ -560,6 +565,12 @@ public class MainActivity extends ThemedActivity {
                 .show();
     }
 
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_PENDING_EXPORT, pendingExportAfterNotification);
+    }
+
     private void startExport() {
         if (exporting || current == null) {
             return;
@@ -653,6 +664,7 @@ public class MainActivity extends ThemedActivity {
             showStatus(R.drawable.bg_card, R.attr.colorOnSurface, message, true);
         } else if (state.result != null) {
             onExportFinished(state.result, state.profileId, state.toMs, state.cursorError);
+            ExportController.get().consumeResult(state.serial);
         } else {
             setExporting(false);
         }
@@ -842,10 +854,6 @@ public class MainActivity extends ThemedActivity {
             settingsIcon.setEnabled(!value);
             settingsIcon.setAlpha(value ? 0.4f : 1f);
         }
-    }
-
-    private boolean isAlive() {
-        return !isFinishing() && !isDestroyed();
     }
 
     private void registerSecrets(Profile p) {
