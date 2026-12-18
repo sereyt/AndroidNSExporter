@@ -78,6 +78,11 @@ Email LibreView (`lvUsername`), URL Nightscout и API endpoint LibreView ост�
 ## 4. UI
 
 - «Глаз» — trailing-иконка внутри поля либо отдельная кнопка с нормальной областью нажатия; она не должна забирать фокус у поля, иначе сработает скрытие по потере фокуса.
+- Стиль иконки берём из JugglucoNG: Material Symbols **VisibilityFilled / VisibilityOffFilled**.
+  - скрытое состояние — `VisibilityOffFilled`;
+  - показанное состояние — `VisibilityFilled`;
+  - иконка находится справа внутри поля, как `trailingIcon` в JugglucoNG.
+- В AndroidNSExporter нет Compose/Material Symbols, поэтому используем эквивалентные vector drawables Material Symbols.
 - Иконка и строки локализуются для всех поддерживаемых языков.
 - Длинные значения не переносятся на новую строку.
 
