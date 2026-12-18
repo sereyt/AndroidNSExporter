@@ -266,4 +266,6 @@
     <string name="core_export_target_range">Zakres docelowy musi wynosić 40–400 mg/dL, a dolna granica być niższa od górnej</string>
     <string name="core_export_scan_range">Częstotliwość skanowania musi wynosić od 1 do 1440 minut</string>
     <string name="core_export_min_interval_range">Minimalny odstęp musi wynosić od 1 do 86400 sekund</string>
+    <string name="secret_show">Pokaż %1$s</string>
+    <string name="secret_hide">Ukryj %1$s</string>
 </resources>

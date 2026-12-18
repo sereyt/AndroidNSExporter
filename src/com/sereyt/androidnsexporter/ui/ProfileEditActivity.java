@@ -44,6 +44,7 @@ public class ProfileEditActivity extends ThemedActivity {
     private ProfileStore store;
     private Profile profile;
     private boolean isNew;
+    private SecretRevealController secretReveal;
 
     private EditText nameField;
     private EditText nsUrlField;
@@ -105,6 +106,7 @@ public class ProfileEditActivity extends ThemedActivity {
         }
         DeviceInfo.fill(profile);
         registerSecrets(profile);
+        secretReveal = new SecretRevealController(this);
 
         TextView saveAction = Ui.textButton(this, getString(R.string.common_save),
                 R.attr.colorPrimary);
@@ -151,6 +153,30 @@ public class ProfileEditActivity extends ThemedActivity {
         }
     }
 
+    @Override
+    protected void onPause() {
+        if (secretReveal != null) {
+            secretReveal.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus && secretReveal != null) {
+            secretReveal.onWindowFocusChanged(false);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (secretReveal != null) {
+            secretReveal.onDestroy();
+        }
+        super.onDestroy();
+    }
+
     private void buildForm(LinearLayout content) {
         // Profile
         LinearLayout profileCard = Ui.section(content,
@@ -177,12 +203,14 @@ public class ProfileEditActivity extends ThemedActivity {
         nsUrlField = Ui.addField(nsCard, "URL", profile.nsUrl,
                 "https://nightscout.example.com",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, false);
-        nsTokenField = Ui.addField(nsCard, "API token", profile.nsApiToken,
+        nsTokenField = Ui.addSecretField(nsCard, "API token", profile.nsApiToken,
                 getString(R.string.edit_token_hint),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, true);
-        nsSecretField = Ui.addField(nsCard, "API secret", profile.nsApiSecret,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                "API token", secretReveal);
+        nsSecretField = Ui.addSecretField(nsCard, "API secret", profile.nsApiSecret,
                 getString(R.string.edit_secret_hint),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, true);
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                "API secret", secretReveal);
         nsTimeoutField = Ui.addField(nsCard, getString(R.string.edit_timeout_label),
                 String.valueOf(profile.nsTimeoutSec),
                 "60", InputType.TYPE_CLASS_NUMBER, false);
@@ -193,9 +221,10 @@ public class ProfileEditActivity extends ThemedActivity {
         lvUsernameField = Ui.addField(lvCard, getString(R.string.edit_lv_username_label),
                 profile.lvUsername, "you@example.com",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, false);
-        lvPasswordField = Ui.addField(lvCard, getString(R.string.edit_lv_password_label),
+        lvPasswordField = Ui.addSecretField(lvCard, getString(R.string.edit_lv_password_label),
                 profile.lvPassword, getString(R.string.edit_lv_password_hint),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, true);
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                getString(R.string.edit_lv_password_label), secretReveal);
         lvEndpointField = Ui.addField(lvCard, "API endpoint", profile.lvEndpoint,
                 "https://api.libreview.ru",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, false);

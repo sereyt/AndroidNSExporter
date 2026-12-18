@@ -266,4 +266,6 @@
     <string name="core_export_target_range">Der Zielbereich muss 40–400 mg/dL betragen und der untere Wert unter dem oberen liegen</string>
     <string name="core_export_scan_range">Die Scanfrequenz muss zwischen 1 und 1440 Minuten liegen</string>
     <string name="core_export_min_interval_range">Das Mindestintervall muss zwischen 1 und 86400 Sekunden liegen</string>
+    <string name="secret_show">%1$s anzeigen</string>
+    <string name="secret_hide">%1$s ausblenden</string>
 </resources>
