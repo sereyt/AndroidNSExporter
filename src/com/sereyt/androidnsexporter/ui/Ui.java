@@ -22,6 +22,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -148,6 +149,63 @@ public final class Ui {
         }
         card.addView(field, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return field;
+    }
+
+    public static EditText addSecretField(LinearLayout card, String label, String value, String hint,
+                                           int inputType, String fieldLabel,
+                                           SecretRevealController controller) {
+        Context c = card.getContext();
+        boolean first = card.getChildCount() == 0;
+
+        TextView labelView = text(c, label, 12f, R.attr.colorOnSurfaceVariant, regular(c));
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        labelLp.topMargin = first ? 0 : dp(c, 12);
+        labelLp.bottomMargin = dp(c, 6);
+        card.addView(labelView, labelLp);
+
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.bg_input);
+        row.setMinimumHeight(dp(c, 48));
+        row.setPadding(dp(c, 4), 0, dp(c, 4), 0);
+
+        SecretEditText field = new SecretEditText(c);
+        field.setText(value == null ? "" : value);
+        field.setHint(hint == null ? "" : hint);
+        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        field.setTextColor(color(c, R.attr.colorOnSurface));
+        field.setHintTextColor(color(c, R.attr.colorOutline));
+        field.setTypeface(regular(c));
+        field.setBackground(null);
+        field.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
+        field.setSingleLine(true);
+        field.setHorizontallyScrolling(true);
+        field.setInputType(inputType);
+        field.setImeOptions(EditorInfo.IME_ACTION_NEXT
+                | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        field.setContentDescription(label);
+        field.setMinHeight(dp(c, 48));
+        field.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        row.addView(field, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageButton eye = new ImageButton(c);
+        eye.setBackgroundResource(R.drawable.bg_icon_ripple);
+        eye.setImageResource(R.drawable.ic_visibility_off);
+        eye.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        eye.setPadding(dp(c, 12), dp(c, 12), dp(c, 12), dp(c, 12));
+        eye.setFocusableInTouchMode(false);
+        eye.setMinimumWidth(dp(c, 48));
+        eye.setMinimumHeight(dp(c, 48));
+        row.addView(eye, new LinearLayout.LayoutParams(dp(c, 48), dp(c, 48)));
+
+        card.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        new SecretField(c, field, eye, fieldLabel, inputType, controller);
         return field;
     }
 

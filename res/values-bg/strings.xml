@@ -266,4 +266,6 @@
     <string name="core_export_target_range">Целевият диапазон трябва да е 40–400 mg/dL и долната граница да е под горната</string>
     <string name="core_export_scan_range">Честотата на сканиране трябва да е между 1 и 1440 минути</string>
     <string name="core_export_min_interval_range">Минималният интервал трябва да е между 1 и 86400 секунди</string>
+    <string name="secret_show">Показване на %1$s</string>
+    <string name="secret_hide">Скриване на %1$s</string>
 </resources>
