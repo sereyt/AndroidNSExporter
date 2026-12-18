@@ -22,7 +22,6 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -192,11 +191,13 @@ public final class Ui {
         row.addView(field, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        ImageButton eye = new ImageButton(c);
+        ImageView eye = new ImageView(c);
         eye.setBackgroundResource(R.drawable.bg_icon_ripple);
         eye.setImageResource(R.drawable.ic_visibility_off);
         eye.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         eye.setPadding(dp(c, 12), dp(c, 12), dp(c, 12), dp(c, 12));
+        eye.setClickable(true);
+        eye.setFocusable(true);
         eye.setFocusableInTouchMode(false);
         eye.setMinimumWidth(dp(c, 48));
         eye.setMinimumHeight(dp(c, 48));

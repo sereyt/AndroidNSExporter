@@ -1,7 +1,6 @@
 package com.sereyt.androidnsexporter.ui;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.InputType;
@@ -12,7 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.ImageButton;
+import android.widget.ImageView;
 
 import com.sereyt.androidnsexporter.R;
 
@@ -21,7 +20,7 @@ final class SecretField {
 
     private final Context context;
     private final SecretEditText field;
-    private final ImageButton toggle;
+    private final ImageView toggle;
     private final String label;
     private final int hiddenInputType;
     private final Typeface baseTypeface;
@@ -29,7 +28,7 @@ final class SecretField {
 
     private boolean revealed;
 
-    SecretField(Context context, SecretEditText field, ImageButton toggle, String label,
+    SecretField(Context context, SecretEditText field, ImageView toggle, String label,
                 int inputType, SecretRevealController controller) {
         this.context = context;
         this.field = field;
@@ -102,16 +101,14 @@ final class SecretField {
             field.setTypeface(baseTypeface);
             toggle.setImageResource(R.drawable.ic_visibility);
             setToggleDescription(R.string.secret_hide);
-            toggle.setImageTintList(ColorStateList.valueOf(
-                    Ui.color(context, R.attr.colorPrimary)));
+            toggle.setColorFilter(Ui.color(context, R.attr.colorPrimary));
         } else {
             field.setInputType(hiddenInputType);
             field.setTransformationMethod(PasswordTransformationMethod.getInstance());
             field.setTypeface(baseTypeface);
             toggle.setImageResource(R.drawable.ic_visibility_off);
             setToggleDescription(R.string.secret_show);
-            toggle.setImageTintList(ColorStateList.valueOf(
-                    Ui.color(context, R.attr.colorOnSurfaceVariant)));
+            toggle.setColorFilter(Ui.color(context, R.attr.colorOnSurfaceVariant));
         }
         field.setImeOptions(EditorInfo.IME_ACTION_NEXT
                 | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
