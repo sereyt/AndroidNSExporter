@@ -271,4 +271,14 @@
     <string name="core_lv_locked">LibreView: Konto vorübergehend gesperrt (%1$d s). Später erneut versuchen.</string>
     <string name="core_lv_rate_limited">LibreView: zu viele Anfragen. Später erneut versuchen.</string>
     <string name="transfer_profile_invalid">Profil "%1$s": %2$s</string>
+    <string name="edit_section_schedule">Zeitplan</string>
+    <string name="edit_schedule_enabled">Geplanter Export</string>
+    <string name="edit_schedule_interval">Intervall, Minuten</string>
+    <string name="edit_schedule_note">Mindestens 15 Minuten. Android kann den Lauf verzögern; das ist kein exakter Wecker. Nach drei Fehlern in Folge wird der Zeitplan gestoppt.</string>
+    <string name="schedule_notification_title">Geplanter Export</string>
+    <string name="schedule_notification_paused_title">Geplanter Export gestoppt</string>
+    <string name="schedule_notification_error_text">Profil "%1$s": %2$s</string>
+    <string name="schedule_notification_paused_text">Profil "%1$s" nach drei Fehlern gestoppt: %2$s</string>
+    <string name="core_export_schedule_interval_range">Das Zeitplan-Intervall muss zwischen 15 und 1440 Minuten liegen</string>
+    <string name="edit_schedule_note_first_run">Wenn noch kein Export vorhanden ist, exportiert der erste automatische Lauf die letzten 24 Stunden.</string>
 </resources>

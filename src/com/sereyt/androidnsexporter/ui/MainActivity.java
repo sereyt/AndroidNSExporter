@@ -96,6 +96,11 @@ public class MainActivity extends ThemedActivity {
         Ui.edgeToEdge(this, root);
         store = new ProfileStore(this);
         refresh();
+        try {
+            ScheduledExportScheduler.sync(this);
+        } catch (Throwable e) {
+            DiagLog.error("Could not restore scheduled export jobs", e);
+        }
         if (!maybeShowLanguagePromptIfNeeded()) {
             maybeShowInitialPrompt();
         }

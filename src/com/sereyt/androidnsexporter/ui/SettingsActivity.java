@@ -497,6 +497,11 @@ public class SettingsActivity extends ThemedActivity {
                 Ui.dialog(this, getString(R.string.common_error), e.getMessage());
             }
         }
+        try {
+            ScheduledExportScheduler.sync(this);
+        } catch (Throwable e) {
+            DiagLog.error("Could not sync scheduled export after settings import", e);
+        }
         render();
         DiagLog.info("Settings imported: " + importedCount + " profile(s)");
         Ui.dialog(this, getString(R.string.import_result_title),

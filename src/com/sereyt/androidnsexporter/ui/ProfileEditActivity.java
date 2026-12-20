@@ -77,6 +77,8 @@ public class ProfileEditActivity extends ThemedActivity {
     private CheckBox exportUnscheduledCheck;
     private CheckBox exportInsulinCheck;
     private CheckBox exportFoodCheck;
+    private CheckBox scheduleEnabledCheck;
+    private EditText scheduleIntervalField;
     private EditText scanFrequencyField;
     private EditText minIntervalField;
 
@@ -314,6 +316,17 @@ public class ProfileEditActivity extends ThemedActivity {
         lastExportView = Ui.addReadOnly(exportCard, getString(R.string.edit_last_export_label), lastExport);
         addNote(exportCard, getString(R.string.edit_export_note));
 
+        // Scheduled export
+        LinearLayout scheduleCard = Ui.section(content,
+                getString(R.string.edit_section_schedule));
+        scheduleEnabledCheck = Ui.addCheck(scheduleCard, getString(R.string.edit_schedule_enabled),
+                profile.scheduleEnabled);
+        scheduleIntervalField = Ui.addField(scheduleCard, getString(R.string.edit_schedule_interval),
+                String.valueOf(profile.scheduleIntervalMin), "30",
+                InputType.TYPE_CLASS_NUMBER, false);
+        addNote(scheduleCard, getString(R.string.edit_schedule_note));
+        addNote(scheduleCard, getString(R.string.edit_schedule_note_first_run));
+
         if (!isNew) {
             TextView export = Ui.textButton(this, getString(R.string.edit_export_profile),
                     R.attr.colorPrimary);
@@ -530,6 +543,8 @@ public class ProfileEditActivity extends ThemedActivity {
         exportUnscheduledCheck.setChecked(profile.exportUnscheduled);
         exportInsulinCheck.setChecked(profile.exportInsulin);
         exportFoodCheck.setChecked(profile.exportFood);
+        scheduleEnabledCheck.setChecked(profile.scheduleEnabled);
+        scheduleIntervalField.setText(String.valueOf(profile.scheduleIntervalMin));
         scanFrequencyField.setText(String.valueOf(profile.scanFrequencyMin));
         minIntervalField.setText(String.valueOf(profile.minIntervalSec));
 
@@ -561,6 +576,11 @@ public class ProfileEditActivity extends ThemedActivity {
             Ui.dialog(this, getString(R.string.common_error),
                     getString(R.string.edit_save_failed, e.getMessage()));
             return;
+        }
+        try {
+            ScheduledExportScheduler.sync(this);
+        } catch (Throwable e) {
+            DiagLog.error("Could not sync scheduled export after profile save", e);
         }
         DiagLog.info("Profile saved (new=" + isNew + ")");
         setResult(RESULT_OK);
@@ -636,6 +656,13 @@ public class ProfileEditActivity extends ThemedActivity {
         profile.exportUnscheduled = exportUnscheduledCheck.isChecked();
         profile.exportInsulin = exportInsulinCheck.isChecked();
         profile.exportFood = exportFoodCheck.isChecked();
+        profile.scheduleEnabled = scheduleEnabledCheck.isChecked();
+        profile.scheduleIntervalMin = intInRange(scheduleIntervalField,
+                getString(R.string.edit_schedule_interval),
+                Profile.MIN_SCHEDULE_INTERVAL_MIN, Profile.MAX_SCHEDULE_INTERVAL_MIN);
+        if (profile.scheduleEnabled) {
+            profile.scheduleFailureCount = 0;
+        }
         if (!profile.exportScheduled && !profile.exportUnscheduled
                 && !profile.exportInsulin && !profile.exportFood) {
             throw new IllegalArgumentException(getString(R.string.validation_export_types));
@@ -663,6 +690,11 @@ public class ProfileEditActivity extends ThemedActivity {
                             Ui.dialog(ProfileEditActivity.this, getString(R.string.common_error),
                                     getString(R.string.edit_delete_failed, e.getMessage()));
                             return;
+                        }
+                        try {
+                            ScheduledExportScheduler.sync(ProfileEditActivity.this);
+                        } catch (Throwable e) {
+                            DiagLog.error("Could not sync scheduled export after profile delete", e);
                         }
                         DiagLog.info("Profile deleted");
                         finish();

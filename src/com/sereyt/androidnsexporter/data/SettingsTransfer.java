@@ -244,6 +244,11 @@ public final class SettingsTransfer {
             throw new IllegalArgumentException(Messages.get("core_export_target_range",
                     "Target range must be 40–400 mg/dL and low must be below high"));
         }
+        if (p.scheduleIntervalMin < Profile.MIN_SCHEDULE_INTERVAL_MIN
+                || p.scheduleIntervalMin > Profile.MAX_SCHEDULE_INTERVAL_MIN) {
+            throw new IllegalArgumentException(Messages.get("core_export_schedule_interval_range",
+                    "Schedule interval must be between 15 and 1440 minutes"));
+        }
     }
 
     public static class ImportData {

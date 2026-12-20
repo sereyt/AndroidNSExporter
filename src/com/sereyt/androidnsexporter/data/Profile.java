@@ -18,6 +18,8 @@ public class Profile {
     public static final int MAX_TARGET = 400;
     public static final int MAX_SCAN_FREQUENCY_MIN = 1440;
     public static final int MAX_MIN_INTERVAL_SEC = 86400;
+    public static final int MIN_SCHEDULE_INTERVAL_MIN = 15;
+    public static final int MAX_SCHEDULE_INTERVAL_MIN = 1440;
 
     public String id = "";
     public String name = "";
@@ -66,6 +68,11 @@ public class Profile {
     /** Timestamp of the "to" field of the last successful export. */
     public long lastExportToMillis = 0;
 
+    // Periodic export
+    public boolean scheduleEnabled = false;
+    public int scheduleIntervalMin = 30;
+    public int scheduleFailureCount = 0;
+
     public static Profile newProfile() {
         Profile p = new Profile();
         p.id = UUID.randomUUID().toString();
@@ -109,6 +116,9 @@ public class Profile {
         o.put("exportInsulin", exportInsulin);
         o.put("exportFood", exportFood);
         o.put("lastExportToMillis", lastExportToMillis);
+        o.put("scheduleEnabled", scheduleEnabled);
+        o.put("scheduleIntervalMin", scheduleIntervalMin);
+        o.put("scheduleFailureCount", scheduleFailureCount);
         return o;
     }
 
@@ -158,6 +168,9 @@ public class Profile {
         p.exportInsulin = o.optBoolean("exportInsulin", true);
         p.exportFood = o.optBoolean("exportFood", true);
         p.lastExportToMillis = o.optLong("lastExportToMillis", 0);
+        p.scheduleEnabled = o.optBoolean("scheduleEnabled", false);
+        p.scheduleIntervalMin = o.optInt("scheduleIntervalMin", p.scheduleIntervalMin);
+        p.scheduleFailureCount = o.optInt("scheduleFailureCount", 0);
         return p;
     }
 }
