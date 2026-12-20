@@ -11,9 +11,7 @@ import com.sereyt.androidnsexporter.core.DiagLog;
 import com.sereyt.androidnsexporter.data.Profile;
 import com.sereyt.androidnsexporter.data.ProfileStore;
 
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 /** Keeps one persisted periodic JobScheduler job per scheduled profile. */
@@ -34,23 +32,37 @@ final class ScheduledExportScheduler {
         }
         ProfileStore store = new ProfileStore(context);
         Set<Integer> oldIds = readIds(context);
-        for (int id : oldIds) {
-            scheduler.cancel(id);
-        }
         Set<Integer> newIds = new LinkedHashSet<>();
+        int kept = 0;
+        int scheduled = 0;
         if (store.getLoadError().isEmpty()) {
             for (Profile profile : store.getProfiles()) {
-                if (profile == null || !profile.scheduleEnabled) {
+                if (profile == null || profile.id == null || profile.id.trim().isEmpty()
+                        || !profile.scheduleEnabled) {
                     continue;
                 }
                 int interval = Math.max(Profile.MIN_SCHEDULE_INTERVAL_MIN,
                         Math.min(Profile.MAX_SCHEDULE_INTERVAL_MIN, profile.scheduleIntervalMin));
                 int jobId = jobId(profile.id);
+                long intervalMs = interval * 60_000L;
+                JobInfo existing = scheduler.getPendingJob(jobId);
+                boolean sameJob = existing != null
+                        && existing.getIntervalMillis() == intervalMs
+                        && existing.getExtras() != null
+                        && profile.id.equals(existing.getExtras().getString(KEY_PROFILE_ID));
+                if (sameJob) {
+                    newIds.add(jobId);
+                    kept++;
+                    continue;
+                }
+                if (existing != null) {
+                    scheduler.cancel(jobId);
+                }
                 PersistableBundle extras = new PersistableBundle();
                 extras.putString(KEY_PROFILE_ID, profile.id);
                 JobInfo job = new JobInfo.Builder(jobId,
                         new ComponentName(context, ScheduledExportJobService.class))
-                        .setPeriodic(interval * 60_000L)
+                        .setPeriodic(intervalMs)
                         .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                         .setPersisted(true)
                         .setExtras(extras)
@@ -58,6 +70,7 @@ final class ScheduledExportScheduler {
                 try {
                     if (scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS) {
                         newIds.add(jobId);
+                        scheduled++;
                     } else {
                         DiagLog.error("Scheduled export: could not schedule profile " + profile.id);
                     }
@@ -66,8 +79,14 @@ final class ScheduledExportScheduler {
                 }
             }
         }
+        for (int id : oldIds) {
+            if (!newIds.contains(id)) {
+                scheduler.cancel(id);
+            }
+        }
         writeIds(context, newIds);
-        DiagLog.info("Scheduled export jobs synced: " + newIds.size());
+        DiagLog.info("Scheduled export jobs synced: " + newIds.size()
+                + " (kept=" + kept + ", scheduled=" + scheduled + ")");
     }
 
     static int jobId(String profileId) {
