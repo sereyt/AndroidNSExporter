@@ -268,4 +268,6 @@
     <string name="core_export_min_interval_range">Minimalny odstęp musi wynosić od 1 do 86400 sekund</string>
     <string name="secret_show">Pokaż %1$s</string>
     <string name="secret_hide">Ukryj %1$s</string>
+    <string name="core_lv_locked">LibreView: konto tymczasowo zablokowane (%1$d s). Spróbuj ponownie później.</string>
+    <string name="core_lv_rate_limited">LibreView: zbyt wiele żądań. Spróbuj ponownie później.</string>
 </resources>

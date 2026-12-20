@@ -70,6 +70,9 @@ public class LvClient {
         }
 
         HttpResult res = post("/lsl/api/nisperson/getauthentication", request);
+        if (res.code == 429) {
+            throw fail(ExportException.Kind.HTTP, 429, rateLimitMessage(res.body));
+        }
         if (res.code != 200) {
             String reason = HttpText.detail(res.body, 200);
             if (reason.isEmpty()) {
@@ -89,6 +92,10 @@ public class LvClient {
         }
         String reason = json.optString("reason", "");
         int status = json.optInt("status", 0);
+        if (status == 429) {
+            DiagLog.error("LibreView: authentication rate-limited/locked");
+            throw fail(ExportException.Kind.HTTP, 429, lockoutMessage(json));
+        }
         JSONObject result = json.optJSONObject("result");
         String token = result == null ? "" : result.optString("UserToken", "");
         if (status != 0 || token.isEmpty()) {
@@ -106,66 +113,93 @@ public class LvClient {
     }
 
     public ImportResponse importMeasurements(JSONObject payload) throws ExportException {
-        HttpResult res = post("/lsl/api/measurements", payload);
-        if (res.code != 200) {
-            String reason = HttpText.detail(res.body, 200);
-            if (reason.isEmpty()) {
-                reason = HttpText.statusReason(res.code);
+        for (int attempt = 0; attempt < 3; attempt++) {
+            HttpResult res = post("/lsl/api/measurements", payload);
+            if (res.code == 429) {
+                throw fail(ExportException.Kind.HTTP, 429, rateLimitMessage(res.body));
             }
-            throw fail(ExportException.Kind.HTTP, res.code, Messages.get("core_lv_http",
-                    "LibreView: HTTP %d%s", res.code, ": " + friendlyReason(reason, "")));
-        }
-        JSONObject json;
-        try {
-            json = new JSONObject(res.body);
-        } catch (Exception e) {
-            DiagLog.error("LibreView: invalid import response: "
-                    + HttpText.excerpt(res.body, 1000));
-            throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get("core_lv_import_bad_response",
-                    "LibreView: invalid import response"));
-        }
-        int status = json.optInt("status", 0);
-        String reason = json.optString("reason", "");
-        if (status != 0) {
-            String friendly = friendlyReason(reason,
-                    Messages.get("core_lv_import_error_default", "import failed"));
-            DiagLog.error("LibreView: import rejected: status=" + status
-                    + ", reason=" + friendly);
-            throw fail(ExportException.Kind.SERVICE, 200, Messages.get("core_lv_import_failed",
-                    "LibreView: %s", friendly));
-        }
-        JSONObject result = json.optJSONObject("result");
+            if (res.code != 200) {
+                String reason = HttpText.detail(res.body, 200);
+                if (reason.isEmpty()) {
+                    reason = HttpText.statusReason(res.code);
+                }
+                throw fail(ExportException.Kind.HTTP, res.code, Messages.get("core_lv_http",
+                        "LibreView: HTTP %d%s", res.code, ": " + friendlyReason(reason, "")));
+            }
+            JSONObject json;
+            try {
+                json = new JSONObject(res.body);
+            } catch (Exception e) {
+                DiagLog.error("LibreView: invalid import response: "
+                        + HttpText.excerpt(res.body, 1000));
+                throw fail(ExportException.Kind.INVALID_RESPONSE, 0, Messages.get("core_lv_import_bad_response",
+                        "LibreView: invalid import response"));
+            }
+            int status = json.optInt("status", 0);
+            String reason = json.optString("reason", "");
+            if (status == 429) {
+                DiagLog.error("LibreView: import rate-limited/locked");
+                throw fail(ExportException.Kind.HTTP, 429, lockoutMessage(json));
+            }
+            if (status == 20 && isWrongDeviceTokenReason(reason)) {
+                if (attempt >= 2) {
+                    DiagLog.error("LibreView: wrongDeviceInToken persisted after re-authentication");
+                    throw fail(ExportException.Kind.WRONG_DEVICE, 200,
+                            Messages.get("core_lv_auth_failed", "LibreView: %s", reason));
+                }
+                DiagLog.warn("LibreView: wrongDeviceInToken; re-authenticating (attempt "
+                        + (attempt + 2) + " of 3)");
+                String token = authenticate();
+                try {
+                    payload.put("UserToken", token);
+                } catch (Exception e) {
+                    throw fail(ExportException.Kind.OTHER, 0, Messages.get("core_lv_request_failed",
+                            "LibreView: could not build the request"));
+                }
+                continue;
+            }
+            if (status != 0) {
+                String friendly = friendlyReason(reason,
+                        Messages.get("core_lv_import_error_default", "import failed"));
+                DiagLog.error("LibreView: import rejected: status=" + status
+                        + ", reason=" + friendly);
+                throw fail(ExportException.Kind.SERVICE, 200, Messages.get("core_lv_import_failed",
+                        "LibreView: %s", friendly));
+            }
+            JSONObject result = json.optJSONObject("result");
 
-        ImportResponse response = new ImportResponse();
-        response.topStatus = status;
-        response.reason = reason;
-        if (result == null) {
-            DiagLog.error("LibreView: import response has no result object");
-            throw fail(ExportException.Kind.INVALID_RESPONSE, 200,
-                    Messages.get("core_lv_import_bad_response",
-                            "LibreView: invalid import response"));
+            ImportResponse response = new ImportResponse();
+            response.topStatus = status;
+            response.reason = reason;
+            if (result == null) {
+                DiagLog.error("LibreView: import response has no result object");
+                throw fail(ExportException.Kind.INVALID_RESPONSE, 200,
+                        Messages.get("core_lv_import_bad_response",
+                                "LibreView: invalid import response"));
+            }
+            response.resultStatus = result.optInt("Status", 0);
+            response.uploadId = result.optString("UploadId", "");
+            JSONObject counts = result.optJSONObject("MeasurementCounts");
+            if (counts != null) {
+                response.totalCount = counts.optInt("TotalCount", 0);
+                response.scheduledCount = counts.optInt("ScheduledGlucoseCount", 0);
+                response.unscheduledCount = counts.optInt("UnScheduledGlucoseCount", 0);
+                response.insulinCount = counts.optInt("InsulinCount", 0);
+                response.foodCount = counts.optInt("FoodCount", 0);
+            }
+            if (response.resultStatus != 0) {
+                String friendly = friendlyReason(reason,
+                        Messages.get("core_lv_status", "status %d", response.resultStatus));
+                DiagLog.error("LibreView: import result rejected: resultStatus="
+                        + response.resultStatus + ", reason=" + friendly);
+                throw fail(ExportException.Kind.SERVICE, 200,
+                        Messages.get("core_lv_import_failed", "LibreView: %s", friendly));
+            }
+            return response;
         }
-        response.resultStatus = result.optInt("Status", 0);
-        response.uploadId = result.optString("UploadId", "");
-        JSONObject counts = result.optJSONObject("MeasurementCounts");
-        if (counts != null) {
-            response.totalCount = counts.optInt("TotalCount", 0);
-            response.scheduledCount = counts.optInt("ScheduledGlucoseCount", 0);
-            response.unscheduledCount = counts.optInt("UnScheduledGlucoseCount", 0);
-            response.insulinCount = counts.optInt("InsulinCount", 0);
-            response.foodCount = counts.optInt("FoodCount", 0);
-        }
-        if (response.resultStatus != 0) {
-            String friendly = friendlyReason(reason,
-                    Messages.get("core_lv_status", "status %d", response.resultStatus));
-            DiagLog.error("LibreView: import result rejected: resultStatus="
-                    + response.resultStatus + ", reason=" + friendly);
-            throw fail(ExportException.Kind.SERVICE, 200,
-                    Messages.get("core_lv_import_failed", "LibreView: %s", friendly));
-        }
-        return response;
+        throw fail(ExportException.Kind.WRONG_DEVICE, 200,
+                Messages.get("core_lv_auth_failed", "LibreView: %s", "wrongDeviceInToken"));
     }
-
 
     private HttpResult post(String path, JSONObject body) throws ExportException {
         byte[] bytes;
@@ -254,6 +288,51 @@ public class LvClient {
 
     private static ExportException fail(ExportException.Kind kind, int httpCode, String message) {
         return new ExportException(ExportException.Source.LIBREVIEW, kind, httpCode, message);
+    }
+
+    private static boolean isWrongDeviceTokenReason(String reason) {
+        if (reason == null) {
+            return false;
+        }
+        return reason.replace(" ", "").equalsIgnoreCase("wrongDeviceInToken");
+    }
+
+    private static long lockoutSeconds(JSONObject json) {
+        if (json == null) {
+            return -1L;
+        }
+        JSONObject data = json.optJSONObject("data");
+        if (data == null) {
+            return -1L;
+        }
+        JSONObject inner = data.optJSONObject("data");
+        if (inner != null) {
+            long value = inner.optLong("lockout", -1L);
+            if (value > 0L) {
+                return value;
+            }
+        }
+        long value = data.optLong("lockout", -1L);
+        return value > 0L ? value : -1L;
+    }
+
+    private static String lockoutMessage(JSONObject json) {
+        long seconds = lockoutSeconds(json);
+        if (seconds > 0L) {
+            return Messages.get("core_lv_locked",
+                    "LibreView: account temporarily locked (%1$d s). Try again later.", seconds);
+        }
+        return Messages.get("core_lv_rate_limited",
+                "LibreView: too many requests. Try again later.");
+    }
+
+    private static String rateLimitMessage(String body) {
+        try {
+            return lockoutMessage(new JSONObject(body));
+        } catch (Exception e) {
+            return Messages.get("core_lv_rate_limited",
+                    "LibreView: too many requests. Try again later.");
+        }
     }
 
     private static boolean isWrongDeviceReason(String reason) {

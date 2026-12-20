@@ -268,4 +268,6 @@
     <string name="core_export_min_interval_range">Минималният интервал трябва да е между 1 и 86400 секунди</string>
     <string name="secret_show">Показване на %1$s</string>
     <string name="secret_hide">Скриване на %1$s</string>
+    <string name="core_lv_locked">LibreView: акаунтът е временно заключен (%1$d с). Опитайте по-късно.</string>
+    <string name="core_lv_rate_limited">LibreView: твърде много заявки. Опитайте по-късно.</string>
 </resources>

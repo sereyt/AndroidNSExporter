@@ -268,4 +268,6 @@
     <string name="core_export_min_interval_range">Мінімальны інтэрвал павінен быць ад 1 да 86400 секунд</string>
     <string name="secret_show">Паказаць %1$s</string>
     <string name="secret_hide">Схаваць %1$s</string>
+    <string name="core_lv_locked">LibreView: акаўнт часова заблакаваны (%1$d с). Паспрабуйце пазней.</string>
+    <string name="core_lv_rate_limited">LibreView: занадта шмат запытаў. Паспрабуйце пазней.</string>
 </resources>

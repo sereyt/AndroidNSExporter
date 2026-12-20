@@ -124,3 +124,46 @@ jobs:
             wait $MOCK_PID 2>/dev/null || true
             trap - EXIT
           done
+
+      - name: Run LibreView protocol hardening tests
+        run: |
+          set -e
+          cd tools
+          MOCK_MODE=full MOCK_ERROR=lv_import_wrong_device_token_once node mock-server.js >/tmp/mock-retry-token.log 2>&1 &
+          MOCK_PID=$!
+          trap 'kill $MOCK_PID 2>/dev/null || true' EXIT
+          node wait-port.js 18080
+          cd ..
+          ASSERT_COUNTS=1 java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest
+          kill $MOCK_PID 2>/dev/null || true
+          wait $MOCK_PID 2>/dev/null || true
+          trap - EXIT
+          cd tools
+          MOCK_MODE=full MOCK_ERROR=lv_auth_lockout node mock-server.js >/tmp/mock-lockout.log 2>&1 &
+          MOCK_PID=$!
+          trap 'kill $MOCK_PID 2>/dev/null || true' EXIT
+          node wait-port.js 18080
+          cd ..
+          set +e
+          java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest >/tmp/lv-lockout.out 2>&1
+          RC=$?
+          set -e
+          test "$RC" -ne 0
+          grep -q "kind=HTTP" /tmp/lv-lockout.out
+          grep -q "http=429" /tmp/lv-lockout.out
+          cd tools
+          MOCK_MODE=full MOCK_ERROR=lv_import_lockout node mock-server.js >/tmp/mock-import-lockout.log 2>&1 &
+          MOCK_PID=$!
+          trap 'kill $MOCK_PID 2>/dev/null || true' EXIT
+          node wait-port.js 18080
+          cd ..
+          set +e
+          java -cp /tmp/nstest:tools/lib/json-20240303.jar CoreSmokeTest >/tmp/lv-import-lockout.out 2>&1
+          RC=$?
+          set -e
+          test "$RC" -ne 0
+          grep -q "kind=HTTP" /tmp/lv-import-lockout.out
+          grep -q "http=429" /tmp/lv-import-lockout.out
+          kill $MOCK_PID 2>/dev/null || true
+          wait $MOCK_PID 2>/dev/null || true
+          trap - EXIT
