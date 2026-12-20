@@ -494,6 +494,9 @@ public class ProfileEditActivity extends ThemedActivity {
     }
 
     private void applyImportedProfile(Profile imported) {
+        if (secretReveal != null) {
+            secretReveal.hideActive();
+        }
         String keepId = profile.id;
         profile = imported;
         profile.id = keepId;

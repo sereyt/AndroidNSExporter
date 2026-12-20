@@ -48,6 +48,19 @@ public class SettingsTransferSmokeTest {
             throw new AssertionError("invalid format was accepted");
         }
 
+        Profile badRange = new Profile();
+        badRange.id = "bad-range";
+        badRange.targetHigh = 9999;
+        boolean rangeRejected = false;
+        try {
+            SettingsTransfer.parse(SettingsTransfer.toJson(Arrays.asList(badRange), "bad-range"));
+        } catch (IllegalArgumentException e) {
+            rangeRejected = true;
+        }
+        if (!rangeRejected) {
+            throw new AssertionError("out-of-range target was accepted on import");
+        }
+
         String password = "correct horse battery staple";
         String encrypted = SettingsTransfer.exportEncrypted(Arrays.asList(first, second),
                 "first-id", password);

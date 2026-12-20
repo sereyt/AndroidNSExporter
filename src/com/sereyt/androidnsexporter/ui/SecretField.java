@@ -94,6 +94,8 @@ final class SecretField {
     }
 
     private void applyState() {
+        int selectionStart = field.getSelectionStart();
+        int selectionEnd = field.getSelectionEnd();
         if (revealed) {
             field.setInputType(InputType.TYPE_CLASS_TEXT
                     | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
@@ -112,6 +114,11 @@ final class SecretField {
         }
         field.setImeOptions(EditorInfo.IME_ACTION_NEXT
                 | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        if (selectionStart >= 0 && selectionEnd >= 0) {
+            int length = field.getText() == null ? 0 : field.getText().length();
+            field.setSelection(Math.min(selectionStart, length),
+                    Math.min(selectionEnd, length));
+        }
     }
 
     private void setToggleDescription(int stringRes) {

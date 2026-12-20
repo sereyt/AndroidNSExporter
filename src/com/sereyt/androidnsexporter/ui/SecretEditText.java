@@ -1,6 +1,7 @@
 package com.sereyt.androidnsexporter.ui;
 
 import android.content.Context;
+import android.view.View;
 import android.widget.EditText;
 
 /**
@@ -20,6 +21,7 @@ class SecretEditText extends EditText {
         setTextIsSelectable(false);
         setLongClickable(false);
         setSelectAllOnFocus(false);
+        setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         // setTextIsSelectable(false) can clear focusability; keep the field editable.
         setFocusable(true);
         setFocusableInTouchMode(true);
