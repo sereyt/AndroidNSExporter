@@ -17,6 +17,7 @@ const DAYS = Number(process.env.MOCK_DAYS || 5);
 let nsEntriesRejectedOnce = false;
 let nsEntries502Once = false;
 let nsEntriesRedirectedOnce = false;
+let lvImportWrongTokenOnce = false;
 
 const entries = [];
 for (let i = 0; i <= DAYS * 24 * 60; i++) {
@@ -110,6 +111,13 @@ const server = http.createServer((req, res) => {
                 send(res, 200, { status: 20, reason: 'wrongDeviceForUser', result: {} });
                 return;
             }
+            if (ERROR === 'lv_auth_lockout') {
+                send(res, 200, {
+                    status: 429,
+                    data: { code: 60, message: 'locked', data: { lockout: 300 } }
+                });
+                return;
+            }
             let parsed = {};
             try { parsed = JSON.parse(body); } catch (e) {}
             console.log('LV auth', JSON.stringify({
@@ -134,6 +142,18 @@ const server = http.createServer((req, res) => {
             }
             if (ERROR === 'lv_import_no_result') {
                 send(res, 200, { status: 0, reason: '' });
+                return;
+            }
+            if (ERROR === 'lv_import_wrong_device_token_once' && !lvImportWrongTokenOnce) {
+                lvImportWrongTokenOnce = true;
+                send(res, 200, { status: 20, reason: 'wrongDeviceInToken', result: {} });
+                return;
+            }
+            if (ERROR === 'lv_import_lockout') {
+                send(res, 200, {
+                    status: 429,
+                    data: { code: 60, message: 'locked', data: { lockout: 300 } }
+                });
                 return;
             }
             let payload = null;

@@ -268,4 +268,6 @@
     <string name="core_export_min_interval_range">Das Mindestintervall muss zwischen 1 und 86400 Sekunden liegen</string>
     <string name="secret_show">%1$s anzeigen</string>
     <string name="secret_hide">%1$s ausblenden</string>
+    <string name="core_lv_locked">LibreView: Konto vorübergehend gesperrt (%1$d s). Später erneut versuchen.</string>
+    <string name="core_lv_rate_limited">LibreView: zu viele Anfragen. Später erneut versuchen.</string>
 </resources>

@@ -268,4 +268,6 @@
     <string name="core_export_min_interval_range">Минимальный интервал должен быть от 1 до 86400 секунд</string>
     <string name="secret_show">Показать %1$s</string>
     <string name="secret_hide">Скрыть %1$s</string>
+    <string name="core_lv_locked">LibreView: аккаунт временно заблокирован (%1$d с). Повторите позже.</string>
+    <string name="core_lv_rate_limited">LibreView: слишком много запросов. Повторите позже.</string>
 </resources>
