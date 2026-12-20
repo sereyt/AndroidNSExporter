@@ -201,7 +201,16 @@ public final class SettingsTransfer {
                     "The settings file contains no profiles"));
         }
         for (Profile profile : profiles) {
-            validateNumericRanges(profile);
+            try {
+                validateNumericRanges(profile);
+            } catch (IllegalArgumentException e) {
+                String name = profile.name == null ? "" : profile.name.trim();
+                if (name.isEmpty()) {
+                    name = Messages.get("common_unnamed_profile", "Untitled");
+                }
+                throw new IllegalArgumentException(Messages.get("transfer_profile_invalid",
+                        "Profile \"%1$s\": %2$s", name, e.getMessage()));
+            }
         }
         ImportData data = new ImportData();
         data.profiles = profiles;

@@ -50,12 +50,17 @@ public class SettingsTransferSmokeTest {
 
         Profile badRange = new Profile();
         badRange.id = "bad-range";
+        badRange.name = "Bad Target";
         badRange.targetHigh = 9999;
         boolean rangeRejected = false;
         try {
             SettingsTransfer.parse(SettingsTransfer.toJson(Arrays.asList(badRange), "bad-range"));
         } catch (IllegalArgumentException e) {
             rangeRejected = true;
+            if (!e.getMessage().contains("Bad Target")) {
+                throw new AssertionError("range error did not identify the profile: "
+                        + e.getMessage());
+            }
         }
         if (!rangeRejected) {
             throw new AssertionError("out-of-range target was accepted on import");
