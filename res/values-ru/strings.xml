@@ -270,4 +270,5 @@
     <string name="secret_hide">Скрыть %1$s</string>
     <string name="core_lv_locked">LibreView: аккаунт временно заблокирован (%1$d с). Повторите позже.</string>
     <string name="core_lv_rate_limited">LibreView: слишком много запросов. Повторите позже.</string>
+    <string name="transfer_profile_invalid">Профиль «%1$s»: %2$s</string>
 </resources>

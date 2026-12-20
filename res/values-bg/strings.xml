@@ -270,4 +270,5 @@
     <string name="secret_hide">Скриване на %1$s</string>
     <string name="core_lv_locked">LibreView: акаунтът е временно заключен (%1$d с). Опитайте по-късно.</string>
     <string name="core_lv_rate_limited">LibreView: твърде много заявки. Опитайте по-късно.</string>
+    <string name="transfer_profile_invalid">Профил «%1$s»: %2$s</string>
 </resources>
