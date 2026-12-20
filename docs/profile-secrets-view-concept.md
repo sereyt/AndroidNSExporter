@@ -50,6 +50,7 @@ Email LibreView (`lvUsername`), URL Nightscout и API endpoint LibreView ост�
 - Пока хотя бы один секрет виден, окно получает `WindowManager.LayoutParams.FLAG_SECURE`.
 - Это блокирует скриншоты, запись экрана и содержимое в превью «недавних приложений».
 - После скрытия секрета флаг снимается.
+- Для секретных полей отключён системный autofill (`IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS`), чтобы пароль/токен не предлагалось сохранить во внешний автозаполнитель.
 
 ### 3.5. Копирование
 

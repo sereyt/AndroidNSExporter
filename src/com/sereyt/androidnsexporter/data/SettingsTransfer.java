@@ -200,10 +200,41 @@ public final class SettingsTransfer {
             throw new IllegalArgumentException(Messages.get("transfer_no_profiles",
                     "The settings file contains no profiles"));
         }
+        for (Profile profile : profiles) {
+            validateNumericRanges(profile);
+        }
         ImportData data = new ImportData();
         data.profiles = profiles;
         data.currentProfileId = root.optString("currentProfileId", "");
         return data;
+    }
+
+    /**
+     * The importer accepts incomplete profiles (the user may still be filling
+     * them in), but numeric fields must be within the same bounds the editor
+     * and ExportEngine enforce. This keeps the cursor/export from discovering
+     * out-of-range values only after an import has been committed to the store.
+     */
+    private static void validateNumericRanges(Profile p) {
+        if (p.nsTimeoutSec < 1 || p.nsTimeoutSec > Profile.MAX_TIMEOUT_SECONDS
+                || p.lvTimeoutSec < 1 || p.lvTimeoutSec > Profile.MAX_TIMEOUT_SECONDS) {
+            throw new IllegalArgumentException(Messages.get("core_export_timeout_range",
+                    "Timeout must be between 1 and 3600 seconds"));
+        }
+        if (p.scanFrequencyMin < 1 || p.scanFrequencyMin > Profile.MAX_SCAN_FREQUENCY_MIN) {
+            throw new IllegalArgumentException(Messages.get("core_export_scan_range",
+                    "Scan frequency must be between 1 and 1440 minutes"));
+        }
+        if (p.minIntervalSec < 1 || p.minIntervalSec > Profile.MAX_MIN_INTERVAL_SEC) {
+            throw new IllegalArgumentException(Messages.get("core_export_min_interval_range",
+                    "Minimum interval must be between 1 and 86400 seconds"));
+        }
+        if (p.targetLow < Profile.MIN_TARGET || p.targetLow > Profile.MAX_TARGET
+                || p.targetHigh < Profile.MIN_TARGET || p.targetHigh > Profile.MAX_TARGET
+                || p.targetHigh <= p.targetLow) {
+            throw new IllegalArgumentException(Messages.get("core_export_target_range",
+                    "Target range must be 40–400 mg/dL and low must be below high"));
+        }
     }
 
     public static class ImportData {

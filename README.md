@@ -121,7 +121,7 @@ follows below.
 Adaptive icon «Капля → бабочка»: синяя стеклянная капля с белой ЭКГ,
 белая стрелка, оранжевая глянцевая бабочка. В комплекте — foreground,
 background (full-bleed градиент), monochrome, legacy/round и
-`playstore-icon.png`. Исходник: `docs/icon-original.png`.
+`docs/icon-playstore.png`. Исходник: `docs/icon-original.png`.
 
 ![Капля → бабочка](docs/icon-preview-squircle.png)
 
