@@ -33,6 +33,7 @@ final class ScheduledExportScheduler {
         ProfileStore store = new ProfileStore(context);
         Set<Integer> oldIds = readIds(context);
         Set<Integer> newIds = new LinkedHashSet<>();
+        DiagLog.info("Scheduled export pending jobs before sync: " + pendingSummary(scheduler));
         int kept = 0;
         int scheduled = 0;
         if (store.getLoadError().isEmpty()) {
@@ -55,6 +56,9 @@ final class ScheduledExportScheduler {
                     kept++;
                     continue;
                 }
+                DiagLog.info("Scheduled export job reschedule: profile=" + profile.id
+                        + ", jobId=" + jobId + ", reason="
+                        + mismatchReason(existing, intervalMs, profile.id));
                 if (existing != null) {
                     scheduler.cancel(jobId);
                 }
@@ -102,6 +106,46 @@ final class ScheduledExportScheduler {
         DiagLog.info("Scheduled export jobs synced: " + newIds.size()
                 + " (kept=" + kept + ", scheduled=" + scheduled
                 + ", stale_removed=" + removedStale + ")");
+    }
+
+    private static String mismatchReason(JobInfo existing, long intervalMs, String profileId) {
+        if (existing == null) {
+            return "not_pending";
+        }
+        if (existing.getIntervalMillis() != intervalMs) {
+            return "interval " + existing.getIntervalMillis() + " -> " + intervalMs;
+        }
+        if (existing.getExtras() == null) {
+            return "extras_missing";
+        }
+        String existingProfile = existing.getExtras().getString(KEY_PROFILE_ID);
+        if (!profileId.equals(existingProfile)) {
+            return "profile_mismatch";
+        }
+        return "unknown";
+    }
+
+    private static String pendingSummary(JobScheduler scheduler) {
+        StringBuilder out = new StringBuilder();
+        for (JobInfo info : scheduler.getAllPendingJobs()) {
+            if (info == null || info.getService() == null) {
+                continue;
+            }
+            if (!ScheduledExportJobService.class.getName()
+                    .equals(info.getService().getClassName())) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append("; ");
+            }
+            out.append("id=").append(info.getId())
+                    .append(",interval_ms=").append(info.getIntervalMillis());
+            PersistableBundle extras = info.getExtras();
+            if (extras != null) {
+                out.append(",profile=").append(extras.getString(KEY_PROFILE_ID));
+            }
+        }
+        return out.length() == 0 ? "none" : out.toString();
     }
 
     static int jobId(String profileId) {

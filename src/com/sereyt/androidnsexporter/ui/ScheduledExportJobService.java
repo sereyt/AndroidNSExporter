@@ -23,6 +23,8 @@ public class ScheduledExportJobService extends JobService {
             DiagLog.warn("Scheduled export job without profile id");
             return false;
         }
+        DiagLog.info("Scheduled job service start: jobId=" + params.getJobId()
+                + ", profile=" + profileId);
         try {
             EXECUTOR.execute(new Runnable() {
                 @Override
