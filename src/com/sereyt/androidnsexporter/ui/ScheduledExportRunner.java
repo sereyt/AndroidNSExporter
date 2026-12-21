@@ -15,6 +15,7 @@ final class ScheduledExportRunner {
     private static final long SAFETY_LAG_MS = 10L * 60L * 1000L;
     private static final long INITIAL_LOOKBACK_MS = 24L * 60L * 60L * 1000L;
     private static final int MAX_FAILURES = 3;
+    private static final long MIN_WINDOW_MS = 60_000L;
 
     private ScheduledExportRunner() {
     }
@@ -52,8 +53,9 @@ final class ScheduledExportRunner {
         long from = profile.lastExportToMillis > 0L
                 ? profile.lastExportToMillis
                 : Math.max(0L, to - INITIAL_LOOKBACK_MS);
-        if (from >= to) {
-            DiagLog.info("Scheduled export skipped: empty interval for profile " + profileId);
+        if (from >= to || to - from < MIN_WINDOW_MS) {
+            DiagLog.info("Scheduled export skipped: interval shorter than 1 minute for profile "
+                    + profileId);
             return;
         }
         DiagLog.info("Scheduled export start: profile=" + profileId

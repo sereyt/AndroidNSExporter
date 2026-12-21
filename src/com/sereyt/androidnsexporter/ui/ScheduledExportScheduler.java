@@ -84,9 +84,24 @@ final class ScheduledExportScheduler {
                 scheduler.cancel(id);
             }
         }
+        // Also remove any stale jobs owned by our service that are not in the
+        // current desired set (for example, a job left behind by an older build).
+        int removedStale = 0;
+        for (JobInfo pending : scheduler.getAllPendingJobs()) {
+            if (pending == null || pending.getService() == null) {
+                continue;
+            }
+            if (ScheduledExportJobService.class.getName()
+                    .equals(pending.getService().getClassName())
+                    && !newIds.contains(pending.getId())) {
+                scheduler.cancel(pending.getId());
+                removedStale++;
+            }
+        }
         writeIds(context, newIds);
         DiagLog.info("Scheduled export jobs synced: " + newIds.size()
-                + " (kept=" + kept + ", scheduled=" + scheduled + ")");
+                + " (kept=" + kept + ", scheduled=" + scheduled
+                + ", stale_removed=" + removedStale + ")");
     }
 
     static int jobId(String profileId) {
