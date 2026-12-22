@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+android {
+    namespace 'com.sereyt.androidnsexporter'
+    compileSdk 36
+    buildToolsVersion '37.0.0'
+
+    defaultConfig {
+        applicationId 'com.sereyt.androidnsexporter'
+        minSdk 26
+        targetSdk 36
+        versionCode 31
+        versionName '0.9.12-workmanager'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'workmanager-manifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.work:work-runtime:2.9.1'
+}

@@ -2,10 +2,15 @@ package com.sereyt.androidnsexporter.ui;
 
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.PersistableBundle;
+
+import androidx.work.Constraints;
+import androidx.work.Data;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
 
 import com.sereyt.androidnsexporter.core.DiagLog;
 import com.sereyt.androidnsexporter.data.Profile;
@@ -13,29 +18,32 @@ import com.sereyt.androidnsexporter.data.ProfileStore;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
-/** Keeps one persisted periodic JobScheduler job per scheduled profile. */
+/** Keeps one unique periodic WorkManager request per scheduled profile. */
 final class ScheduledExportScheduler {
 
-    private static final String PREFS = "scheduled_export_jobs";
-    private static final String KEY_IDS = "job_ids";
+    private static final String PREFS = "scheduled_export_work";
+    private static final String KEY_NAMES = "work_names";
+    private static final String KEY_INTERVAL_PREFIX = "work_interval_";
+    private static final String WORK_PREFIX = "scheduled_export_";
     static final String KEY_PROFILE_ID = "profile_id";
 
     private ScheduledExportScheduler() {
     }
 
     static synchronized void sync(Context context) {
-        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
-        if (scheduler == null) {
-            DiagLog.warn("Scheduled export: JobScheduler unavailable");
+        WorkManager workManager = WorkManager.getInstance(context);
+        if (workManager == null) {
+            DiagLog.warn("Scheduled export: WorkManager unavailable");
             return;
         }
         ProfileStore store = new ProfileStore(context);
-        Set<Integer> oldIds = readIds(context);
-        Set<Integer> newIds = new LinkedHashSet<>();
-        DiagLog.info("Scheduled export pending jobs before sync: " + pendingSummary(scheduler));
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Set<String> oldNames = readNames(prefs);
+        Set<String> newNames = new LinkedHashSet<>();
         int kept = 0;
-        int scheduled = 0;
+        int updated = 0;
         if (store.getLoadError().isEmpty()) {
             for (Profile profile : store.getProfiles()) {
                 if (profile == null || profile.id == null || profile.id.trim().isEmpty()
@@ -44,108 +52,74 @@ final class ScheduledExportScheduler {
                 }
                 int interval = Math.max(Profile.MIN_SCHEDULE_INTERVAL_MIN,
                         Math.min(Profile.MAX_SCHEDULE_INTERVAL_MIN, profile.scheduleIntervalMin));
-                int jobId = jobId(profile.id);
-                long intervalMs = interval * 60_000L;
-                JobInfo existing = scheduler.getPendingJob(jobId);
-                boolean sameJob = existing != null
-                        && existing.getIntervalMillis() == intervalMs
-                        && existing.getExtras() != null
-                        && profile.id.equals(existing.getExtras().getString(KEY_PROFILE_ID));
-                if (sameJob) {
-                    newIds.add(jobId);
-                    kept++;
-                    continue;
-                }
-                DiagLog.info("Scheduled export job reschedule: profile=" + profile.id
-                        + ", jobId=" + jobId + ", reason="
-                        + mismatchReason(existing, intervalMs, profile.id));
-                if (existing != null) {
-                    scheduler.cancel(jobId);
-                }
-                PersistableBundle extras = new PersistableBundle();
-                extras.putString(KEY_PROFILE_ID, profile.id);
-                JobInfo job = new JobInfo.Builder(jobId,
-                        new ComponentName(context, ScheduledExportJobService.class))
-                        .setPeriodic(intervalMs)
-                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                        .setPersisted(true)
-                        .setExtras(extras)
+                String name = WORK_PREFIX + jobId(profile.id);
+                int previousInterval = prefs.getInt(KEY_INTERVAL_PREFIX + name, -1);
+                ExistingPeriodicWorkPolicy policy = previousInterval == interval
+                        ? ExistingPeriodicWorkPolicy.KEEP
+                        : ExistingPeriodicWorkPolicy.UPDATE;
+                Data input = new Data.Builder()
+                        .putString(KEY_PROFILE_ID, profile.id)
+                        .build();
+                Constraints constraints = new Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build();
+                PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(
+                        ScheduledExportWorker.class, interval, TimeUnit.MINUTES)
+                        .setInputData(input)
+                        .setConstraints(constraints)
                         .build();
                 try {
-                    if (scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS) {
-                        newIds.add(jobId);
-                        scheduled++;
+                    workManager.enqueueUniquePeriodicWork(name, policy, request);
+                    newNames.add(name);
+                    prefs.edit().putInt(KEY_INTERVAL_PREFIX + name, interval).apply();
+                    if (policy == ExistingPeriodicWorkPolicy.KEEP) {
+                        kept++;
                     } else {
-                        DiagLog.error("Scheduled export: could not schedule profile " + profile.id);
+                        updated++;
                     }
+                    DiagLog.info("Scheduled export work enqueued: profile=" + profile.id
+                            + ", name=" + name + ", intervalMin=" + interval
+                            + ", policy=" + policy);
                 } catch (Throwable e) {
-                    DiagLog.error("Scheduled export: schedule failed", e);
+                    DiagLog.error("Scheduled export: WorkManager enqueue failed", e);
                 }
             }
         }
-        for (int id : oldIds) {
-            if (!newIds.contains(id)) {
-                scheduler.cancel(id);
+        for (String name : oldNames) {
+            if (!newNames.contains(name)) {
+                try {
+                    workManager.cancelUniqueWork(name);
+                    prefs.edit().remove(KEY_INTERVAL_PREFIX + name).apply();
+                } catch (Throwable e) {
+                    DiagLog.error("Scheduled export: WorkManager cancel failed", e);
+                }
             }
         }
-        // Also remove any stale jobs owned by our service that are not in the
-        // current desired set (for example, a job left behind by an older build).
-        int removedStale = 0;
+        writeNames(prefs, newNames);
+        int legacyRemoved = cancelLegacyJobSchedulerJobs(context);
+        DiagLog.info("Scheduled export work synced: " + newNames.size()
+                + " (kept=" + kept + ", updated=" + updated
+                + ", legacy_jobs_removed=" + legacyRemoved + ")");
+    }
+
+    /** Removes jobs left behind by the previous JobScheduler test build. */
+    private static int cancelLegacyJobSchedulerJobs(Context context) {
+        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+        if (scheduler == null) {
+            return 0;
+        }
+        int removed = 0;
         for (JobInfo pending : scheduler.getAllPendingJobs()) {
             if (pending == null || pending.getService() == null) {
                 continue;
             }
             if (ScheduledExportJobService.class.getName()
-                    .equals(pending.getService().getClassName())
-                    && !newIds.contains(pending.getId())) {
+                    .equals(pending.getService().getClassName())) {
                 scheduler.cancel(pending.getId());
-                removedStale++;
+                removed++;
             }
         }
-        writeIds(context, newIds);
-        DiagLog.info("Scheduled export jobs synced: " + newIds.size()
-                + " (kept=" + kept + ", scheduled=" + scheduled
-                + ", stale_removed=" + removedStale + ")");
-    }
-
-    private static String mismatchReason(JobInfo existing, long intervalMs, String profileId) {
-        if (existing == null) {
-            return "not_pending";
-        }
-        if (existing.getIntervalMillis() != intervalMs) {
-            return "interval " + existing.getIntervalMillis() + " -> " + intervalMs;
-        }
-        if (existing.getExtras() == null) {
-            return "extras_missing";
-        }
-        String existingProfile = existing.getExtras().getString(KEY_PROFILE_ID);
-        if (!profileId.equals(existingProfile)) {
-            return "profile_mismatch";
-        }
-        return "unknown";
-    }
-
-    private static String pendingSummary(JobScheduler scheduler) {
-        StringBuilder out = new StringBuilder();
-        for (JobInfo info : scheduler.getAllPendingJobs()) {
-            if (info == null || info.getService() == null) {
-                continue;
-            }
-            if (!ScheduledExportJobService.class.getName()
-                    .equals(info.getService().getClassName())) {
-                continue;
-            }
-            if (out.length() > 0) {
-                out.append("; ");
-            }
-            out.append("id=").append(info.getId())
-                    .append(",interval_ms=").append(info.getIntervalMillis());
-            PersistableBundle extras = info.getExtras();
-            if (extras != null) {
-                out.append(",profile=").append(extras.getString(KEY_PROFILE_ID));
-            }
-        }
-        return out.length() == 0 ? "none" : out.toString();
+        return removed;
     }
 
     static int jobId(String profileId) {
@@ -153,32 +127,28 @@ final class ScheduledExportScheduler {
         return hash == 0 ? 1 : hash;
     }
 
-    private static Set<Integer> readIds(Context context) {
-        Set<Integer> ids = new LinkedHashSet<>();
-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String raw = prefs.getString(KEY_IDS, "");
+    private static Set<String> readNames(SharedPreferences prefs) {
+        Set<String> names = new LinkedHashSet<>();
+        String raw = prefs.getString(KEY_NAMES, "");
         if (raw == null || raw.trim().isEmpty()) {
-            return ids;
+            return names;
         }
         for (String part : raw.split(",")) {
-            try {
-                ids.add(Integer.parseInt(part.trim()));
-            } catch (NumberFormatException ignored) {
-                // Ignore stale malformed registry values.
+            if (!part.trim().isEmpty()) {
+                names.add(part.trim());
             }
         }
-        return ids;
+        return names;
     }
 
-    private static void writeIds(Context context, Set<Integer> ids) {
+    private static void writeNames(SharedPreferences prefs, Set<String> names) {
         StringBuilder builder = new StringBuilder();
-        for (int id : ids) {
+        for (String name : names) {
             if (builder.length() > 0) {
                 builder.append(',');
             }
-            builder.append(id);
+            builder.append(name);
         }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putString(KEY_IDS, builder.toString()).apply();
+        prefs.edit().putString(KEY_NAMES, builder.toString()).apply();
     }
 }

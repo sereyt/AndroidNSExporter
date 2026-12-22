@@ -21,3 +21,4 @@ tools/lib/*.jar
 *.iml
 local.properties
 .DS_Store
+.gradle/
