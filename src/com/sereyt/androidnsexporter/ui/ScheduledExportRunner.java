@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.sereyt.androidnsexporter.core.DiagLog;
 import com.sereyt.androidnsexporter.core.ExportEngine;
+import com.sereyt.androidnsexporter.core.ExportException;
 import com.sereyt.androidnsexporter.core.TimeUtil;
 import com.sereyt.androidnsexporter.data.DeviceInfo;
 import com.sereyt.androidnsexporter.data.Profile;
@@ -85,7 +86,37 @@ final class ScheduledExportRunner {
             }
             return;
         }
+        if (isTransient(result.failure)) {
+            DiagLog.warn("Scheduled export transient failure; schedule remains active: "
+                    + result.message);
+            ScheduledExportNotifier.notifyError(context, profileId, profile.name, result.message);
+            return;
+        }
         recordFailure(context, profileId, result.message);
+    }
+
+    private static boolean isTransient(ExportException failure) {
+        if (failure == null) {
+            return false;
+        }
+        switch (failure.getKind()) {
+            case NETWORK:
+            case INVALID_RESPONSE:
+            case SERVICE:
+                return true;
+            case HTTP:
+                int code = failure.getHttpCode();
+                return code == 408 || code == 429 || code >= 500;
+            case OTHER:
+                // LibreView "other" failures are request/transport errors; Nightscout
+                // and app-level "other" failures indicate a configuration/build problem.
+                return failure.getSource() == ExportException.Source.LIBREVIEW;
+            case VALIDATION:
+            case AUTH:
+            case WRONG_DEVICE:
+            default:
+                return false;
+        }
     }
 
     private static void clearFailures(Context context, String profileId) {

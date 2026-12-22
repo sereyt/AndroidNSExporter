@@ -5,7 +5,7 @@ This branch is a separate experiment that replaces the platform
 `main` and is not merged with `feature/scheduled-export`.
 
 - Branch: `feature/scheduled-export-workmanager`
-- Version: `0.9.12-workmanager` / versionCode 31
+- Version: `0.9.12-workmanager-2` / versionCode 32
 - Dependency: `androidx.work:work-runtime:2.9.1`
 - Build: Gradle (Android Gradle Plugin 8.7.3, Gradle 8.9)
 - Gradle manifest: `workmanager-manifest.xml` (kept separate so the manual
@@ -15,6 +15,11 @@ This branch is a separate experiment that replaces the platform
   `UPDATE`.
 - Legacy `JobScheduler` jobs from the earlier test build are cancelled on
   the first sync.
+- Transient failures (network, timeouts, HTTP 408/429/5xx, invalid/server
+  responses, LibreView transport failures) keep the schedule active and
+  notify the user. Only permanent failures (validation, authentication,
+  wrong device, other HTTP 4xx, Nightscout/app build errors) count toward
+  the three-failure pause.
 
 ```sh
 ANDROID_HOME=/path/to/android-sdk gradle --offline assembleRelease
