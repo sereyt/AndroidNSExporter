@@ -47,8 +47,10 @@ public class ScheduledExportJobService extends JobService {
 
     @Override
     public boolean onStopJob(JobParameters params) {
-        // The export engine itself has no cancellation API; let the next
-        // periodic run proceed on the normal schedule.
-        return false;
+        // Returning true asks JobScheduler to keep the periodic work when the
+        // system stops it (for example, because a constraint was lost).
+        DiagLog.warn("Scheduled export job stopped by system; will be rescheduled: jobId="
+                + params.getJobId());
+        return true;
     }
 }
