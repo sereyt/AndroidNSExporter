@@ -271,4 +271,14 @@
     <string name="core_lv_locked">LibreView: konto tymczasowo zablokowane (%1$d s). Spróbuj ponownie później.</string>
     <string name="core_lv_rate_limited">LibreView: zbyt wiele żądań. Spróbuj ponownie później.</string>
     <string name="transfer_profile_invalid">Profil "%1$s": %2$s</string>
+    <string name="edit_section_schedule">Harmonogram</string>
+    <string name="edit_schedule_enabled">Eksport według harmonogramu</string>
+    <string name="edit_schedule_interval">Interwał, minuty</string>
+    <string name="edit_schedule_note">Minimum 15 minut. Android może opóźnić uruchomienie; to nie jest dokładny budzik. Po trzech błędach z rzędu harmonogram zostanie zatrzymany.</string>
+    <string name="schedule_notification_title">Zaplanowany eksport</string>
+    <string name="schedule_notification_paused_title">Zaplanowany eksport zatrzymany</string>
+    <string name="schedule_notification_error_text">Profil "%1$s": %2$s</string>
+    <string name="schedule_notification_paused_text">Profil "%1$s" zatrzymany po trzech błędach: %2$s</string>
+    <string name="core_export_schedule_interval_range">Interwał harmonogramu musi mieścić się w zakresie od 15 do 1440 minut</string>
+    <string name="edit_schedule_note_first_run">Jeśli nie było wcześniejszego eksportu, pierwsze automatyczne uruchomienie wyeksportuje ostatnie 24 godziny.</string>
 </resources>

@@ -15,6 +15,9 @@ public class SettingsTransferSmokeTest {
         first.lvPassword = "secret-value";
         first.uniqueIdentifier = "123E4567-E89B-12D3-A456-426614174000";
         first.lastExportToMillis = 1234567890123L;
+        first.scheduleEnabled = true;
+        first.scheduleIntervalMin = 15;
+        first.scheduleFailureCount = 2;
 
         Profile second = new Profile();
         second.id = "second-id";
@@ -32,7 +35,9 @@ public class SettingsTransferSmokeTest {
                 || !"token-value".equals(copy.nsApiToken)
                 || !"secret-value".equals(copy.lvPassword)
                 || !first.uniqueIdentifier.equals(copy.uniqueIdentifier)
-                || copy.lastExportToMillis != first.lastExportToMillis) {
+                || copy.lastExportToMillis != first.lastExportToMillis
+                || !copy.scheduleEnabled || copy.scheduleIntervalMin != 15
+                || copy.scheduleFailureCount != 2) {
             throw new AssertionError("settings round-trip lost a field");
         }
         if (!"first-id".equals(data.currentProfileId)) {

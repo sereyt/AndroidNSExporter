@@ -94,8 +94,12 @@ public final class ExportController {
         if (profile == null) {
             return false;
         }
+        if (!ExportGate.tryAcquire()) {
+            return false;
+        }
         synchronized (lock) {
             if (running) {
+                ExportGate.release();
                 return false;
             }
             running = true;
@@ -203,6 +207,7 @@ public final class ExportController {
             }
             notifyChanged();
         }
+        ExportGate.release();
     }
 
     public void consumeResult(int stateSerial) {

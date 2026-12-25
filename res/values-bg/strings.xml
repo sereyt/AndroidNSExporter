@@ -271,4 +271,14 @@
     <string name="core_lv_locked">LibreView: акаунтът е временно заключен (%1$d с). Опитайте по-късно.</string>
     <string name="core_lv_rate_limited">LibreView: твърде много заявки. Опитайте по-късно.</string>
     <string name="transfer_profile_invalid">Профил «%1$s»: %2$s</string>
+    <string name="edit_section_schedule">График</string>
+    <string name="edit_schedule_enabled">Експорт по график</string>
+    <string name="edit_schedule_interval">Интервал, минути</string>
+    <string name="edit_schedule_note">Минимум 15 минути. Android може да забави пускането; това не е точен будилник. След три последователни грешки графикът спира.</string>
+    <string name="schedule_notification_title">Планиран експорт</string>
+    <string name="schedule_notification_paused_title">Планираният експорт е спрян</string>
+    <string name="schedule_notification_error_text">Профил «%1$s»: %2$s</string>
+    <string name="schedule_notification_paused_text">Профил «%1$s» е спрян след три грешки: %2$s</string>
+    <string name="core_export_schedule_interval_range">Интервалът на графика трябва да е между 15 и 1440 минути</string>
+    <string name="edit_schedule_note_first_run">Ако предишен експорт няма, първото автоматично пускане експортира последните 24 часа.</string>
 </resources>

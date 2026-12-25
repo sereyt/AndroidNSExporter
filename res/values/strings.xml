@@ -271,4 +271,14 @@
     <string name="core_lv_locked">LibreView: account temporarily locked (%1$d s). Try again later.</string>
     <string name="core_lv_rate_limited">LibreView: too many requests. Try again later.</string>
     <string name="transfer_profile_invalid">Profile "%1$s": %2$s</string>
+    <string name="edit_section_schedule">Schedule</string>
+    <string name="edit_schedule_enabled">Scheduled export</string>
+    <string name="edit_schedule_interval">Interval, minutes</string>
+    <string name="edit_schedule_note">Minimum 15 minutes. Android may delay the run; this is not an exact alarm. After three consecutive errors, the schedule stops.</string>
+    <string name="schedule_notification_title">Scheduled export</string>
+    <string name="schedule_notification_paused_title">Scheduled export paused</string>
+    <string name="schedule_notification_error_text">Profile "%1$s": %2$s</string>
+    <string name="schedule_notification_paused_text">Profile "%1$s" stopped after three errors: %2$s</string>
+    <string name="core_export_schedule_interval_range">Schedule interval must be between 15 and 1440 minutes</string>
+    <string name="edit_schedule_note_first_run">If there is no previous export, the first automatic run exports the last 24 hours.</string>
 </resources>

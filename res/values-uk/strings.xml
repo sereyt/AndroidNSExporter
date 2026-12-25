@@ -271,4 +271,14 @@
     <string name="core_lv_locked">LibreView: акаунт тимчасово заблоковано (%1$d с). Спробуйте пізніше.</string>
     <string name="core_lv_rate_limited">LibreView: занадто багато запитів. Спробуйте пізніше.</string>
     <string name="transfer_profile_invalid">Профіль «%1$s»: %2$s</string>
+    <string name="edit_section_schedule">Розклад</string>
+    <string name="edit_schedule_enabled">Експорт за розкладом</string>
+    <string name="edit_schedule_interval">Інтервал, хвилин</string>
+    <string name="edit_schedule_note">Мінімум 15 хвилин. Android може затримати запуск; це не точний будильник. Після трьох помилок поспіль розклад зупиниться.</string>
+    <string name="schedule_notification_title">Плановий експорт</string>
+    <string name="schedule_notification_paused_title">Плановий експорт зупинено</string>
+    <string name="schedule_notification_error_text">Профіль «%1$s»: %2$s</string>
+    <string name="schedule_notification_paused_text">Профіль «%1$s» зупинено після трьох помилок: %2$s</string>
+    <string name="core_export_schedule_interval_range">Інтервал розкладу має бути від 15 до 1440 хвилин</string>
+    <string name="edit_schedule_note_first_run">Якщо попереднього експорту ще не було, перший автозапуск експортує останні 24 години.</string>
 </resources>

@@ -271,4 +271,14 @@
     <string name="core_lv_locked">LibreView: аккаунт временно заблокирован (%1$d с). Повторите позже.</string>
     <string name="core_lv_rate_limited">LibreView: слишком много запросов. Повторите позже.</string>
     <string name="transfer_profile_invalid">Профиль «%1$s»: %2$s</string>
+    <string name="edit_section_schedule">Расписание</string>
+    <string name="edit_schedule_enabled">Экспорт по расписанию</string>
+    <string name="edit_schedule_interval">Интервал, минут</string>
+    <string name="edit_schedule_note">Минимум 15 минут. Android может задержать запуск; это не точный будильник. После трёх ошибок подряд расписание остановится.</string>
+    <string name="schedule_notification_title">Плановый экспорт</string>
+    <string name="schedule_notification_paused_title">Плановый экспорт остановлен</string>
+    <string name="schedule_notification_error_text">Профиль «%1$s»: %2$s</string>
+    <string name="schedule_notification_paused_text">Профиль «%1$s» остановлен после трёх ошибок: %2$s</string>
+    <string name="core_export_schedule_interval_range">Интервал расписания должен быть от 15 до 1440 минут</string>
+    <string name="edit_schedule_note_first_run">Если предыдущего экспорта ещё не было, первый автозапуск экспортирует последние 24 часа.</string>
 </resources>

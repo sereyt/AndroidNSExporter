@@ -271,4 +271,14 @@
     <string name="core_lv_locked">LibreView: акаўнт часова заблакаваны (%1$d с). Паспрабуйце пазней.</string>
     <string name="core_lv_rate_limited">LibreView: занадта шмат запытаў. Паспрабуйце пазней.</string>
     <string name="transfer_profile_invalid">Профіль «%1$s»: %2$s</string>
+    <string name="edit_section_schedule">Расклад</string>
+    <string name="edit_schedule_enabled">Экспарт па раскладу</string>
+    <string name="edit_schedule_interval">Інтэрвал, хвілін</string>
+    <string name="edit_schedule_note">Мінімум 15 хвілін. Android можа затрымаць запуск; гэта не дакладны будзільнік. Пасля трох памылак запар расклад спыніцца.</string>
+    <string name="schedule_notification_title">Планавы экспарт</string>
+    <string name="schedule_notification_paused_title">Планавы экспарт спынены</string>
+    <string name="schedule_notification_error_text">Профіль «%1$s»: %2$s</string>
+    <string name="schedule_notification_paused_text">Профіль «%1$s» спынены пасля трох памылак: %2$s</string>
+    <string name="core_export_schedule_interval_range">Інтэрвал раскладу павінен быць ад 15 да 1440 хвілін</string>
+    <string name="edit_schedule_note_first_run">Калі папярэдняга экспарту яшчэ не было, першы аўтазапуск экспартуе апошнія 24 гадзіны.</string>
 </resources>
