@@ -477,6 +477,7 @@ public class SettingsActivity extends ThemedActivity {
         for (Profile source : data.profiles) {
             String sourceId = source.id;
             source.id = UUID.randomUUID().toString();
+            source.scheduleFailureCount = 0;
             source.name = uniqueImportedName(source.name);
             try {
                 store.addOrUpdate(source);

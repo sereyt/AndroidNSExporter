@@ -513,6 +513,7 @@ public class ProfileEditActivity extends ThemedActivity {
         String keepId = profile.id;
         profile = imported;
         profile.id = keepId;
+        profile.scheduleFailureCount = 0;
         DeviceInfo.fill(profile);
         registerSecrets(profile);
 
