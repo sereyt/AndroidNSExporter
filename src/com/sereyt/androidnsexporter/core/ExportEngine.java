@@ -29,9 +29,15 @@ public final class ExportEngine {
         void onProgress(String message);
     }
 
+    /** Optional cooperative cancellation supplied by a scheduled job. */
+    public interface Cancellation {
+        boolean isCancelled();
+    }
+
     public static class Result {
         public boolean success;
         public boolean empty;
+        public boolean cancelled;
         public String message = "";
         public int scheduled;
         public int unscheduled;
@@ -43,9 +49,17 @@ public final class ExportEngine {
     }
 
     public static Result run(Profile profile, long fromMs, long toMs, Listener listener) {
+        return run(profile, fromMs, toMs, listener, null);
+    }
+
+    public static Result run(Profile profile, long fromMs, long toMs, Listener listener,
+                             Cancellation cancellation) {
         Result result = new Result();
         try {
             validate(profile, fromMs, toMs);
+            if (isCancelled(cancellation)) {
+                return cancelled(result);
+            }
             progress(listener, Messages.get("core_export_progress_connecting",
                     "Nightscout: connecting…"));
 
@@ -55,7 +69,10 @@ public final class ExportEngine {
             List<GlucoseEntry> scheduledSource = new ArrayList<>();
             List<GlucoseEntry> unscheduledSource = new ArrayList<>();
             if (profile.exportScheduled || profile.exportUnscheduled) {
-                fetchGlucose(ns, profile, fromMs, toMs, scheduledSource, listener);
+                fetchGlucose(ns, profile, fromMs, toMs, scheduledSource, listener, cancellation);
+                if (isCancelled(cancellation)) {
+                    return cancelled(result);
+                }
                 if (profile.exportUnscheduled) {
                     buildUnscheduled(scheduledSource, profile, random, unscheduledSource);
                 }
@@ -64,12 +81,18 @@ public final class ExportEngine {
                     + ", unscheduled=" + unscheduledSource.size());
 
             List<Treatment> insulins = new ArrayList<>();
+            if (isCancelled(cancellation)) {
+                return cancelled(result);
+            }
             if (profile.exportInsulin) {
-                fetchTreatments(ns, profile, "insulin", fromMs, toMs, insulins, result, listener);
+                fetchTreatments(ns, profile, "insulin", fromMs, toMs, insulins, result, listener, cancellation);
             }
             List<Treatment> foods = new ArrayList<>();
             if (profile.exportFood) {
-                fetchTreatments(ns, profile, "carbs", fromMs, toMs, foods, result, listener);
+                fetchTreatments(ns, profile, "carbs", fromMs, toMs, foods, result, listener, cancellation);
+            }
+            if (isCancelled(cancellation)) {
+                return cancelled(result);
             }
             DiagLog.info("Nightscout treatments: insulin=" + insulins.size()
                     + ", food=" + foods.size());
@@ -113,6 +136,9 @@ public final class ExportEngine {
                 return result;
             }
 
+            if (isCancelled(cancellation)) {
+                return cancelled(result);
+            }
             LvClient lv = new LvClient(profile);
             progress(listener, Messages.get("core_export_progress_lv_auth",
                     "LibreView: authenticating…"));
@@ -120,6 +146,9 @@ public final class ExportEngine {
 
             JSONObject payload = LvPayload.build(profile, token,
                     scheduledJson, unscheduledJson, insulinJson, foodJson);
+            if (isCancelled(cancellation)) {
+                return cancelled(result);
+            }
             progress(listener, Messages.get("core_export_progress_lv_send",
                     "LibreView: sending %d entries…", selected));
             LvClient.ImportResponse response = lv.importMeasurements(payload);
@@ -134,6 +163,9 @@ public final class ExportEngine {
                     + ", food=" + response.foodCount);
             return result;
         } catch (Exception e) {
+            if (isCancelled(cancellation)) {
+                return cancelled(result);
+            }
             ExportException failure = e instanceof ExportException
                     ? (ExportException) e
                     : new ExportException(ExportException.Source.APP,
@@ -234,8 +266,19 @@ public final class ExportEngine {
         }
     }
 
+    private static boolean isCancelled(Cancellation cancellation) {
+        return cancellation != null && cancellation.isCancelled();
+    }
+
+    private static Result cancelled(Result result) {
+        result.cancelled = true;
+        result.message = Messages.get("core_export_cancelled", "Export cancelled");
+        return result;
+    }
+
     private static void fetchGlucose(NsClient ns, Profile p, long fromMs, long toMs,
-                                     List<GlucoseEntry> out, Listener listener) throws ExportException {
+                                     List<GlucoseEntry> out, Listener listener,
+                                     Cancellation cancellation) throws ExportException {
         Downsample downsample = new Downsample(Math.max(1, p.minIntervalSec) * 1000L);
         long span = toMs - fromMs + 1;
         int totalChunks = (int) ((span + CHUNK_MS - 1) / CHUNK_MS);
@@ -245,6 +288,9 @@ public final class ExportEngine {
         int chunkNo = 0;
         long chunkEnd = toMs;
         while (chunkEnd >= fromMs) {
+            if (isCancelled(cancellation)) {
+                return;
+            }
             long chunkStart = Math.max(fromMs, chunkEnd - CHUNK_MS + 1);
             chunkNo++;
             progress(listener, Messages.get("core_export_progress_glucose_chunk",
@@ -303,8 +349,11 @@ public final class ExportEngine {
     }
 
     private static void fetchTreatments(NsClient ns, Profile p, String kind, long fromMs, long toMs,
-                                        List<Treatment> out, Result result, Listener listener)
-            throws ExportException {
+                                        List<Treatment> out, Result result, Listener listener,
+                                        Cancellation cancellation) throws ExportException {
+        if (isCancelled(cancellation)) {
+            return;
+        }
         String label = "insulin".equals(kind)
                 ? Messages.get("core_export_kind_insulin", "insulin")
                 : Messages.get("core_export_kind_food", "food");

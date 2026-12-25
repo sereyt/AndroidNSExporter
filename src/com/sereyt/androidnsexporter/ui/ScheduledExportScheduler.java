@@ -31,6 +31,10 @@ final class ScheduledExportScheduler {
             return;
         }
         ProfileStore store = new ProfileStore(context);
+        if (!store.getLoadError().isEmpty()) {
+            DiagLog.warn("Scheduled export: sync skipped because profile store failed to load");
+            return;
+        }
         Set<Integer> oldIds = readIds(context);
         Set<Integer> newIds = new LinkedHashSet<>();
         DiagLog.info("Scheduled export pending jobs before sync: " + pendingSummary(scheduler));

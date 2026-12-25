@@ -22,12 +22,16 @@ final class ScheduledExportRunner {
     }
 
     static void run(Context context, String profileId) {
+        run(context, profileId, null);
+    }
+
+    static void run(Context context, String profileId, ExportEngine.Cancellation cancellation) {
         if (!ExportGate.tryAcquire()) {
             DiagLog.info("Scheduled export skipped: another export is running");
             return;
         }
         try {
-            runLocked(context, profileId);
+            runLocked(context, profileId, cancellation);
         } catch (Throwable e) {
             DiagLog.error("Scheduled export crashed", e);
             ScheduledExportNotifier.notifyError(context, profileId, null,
@@ -37,8 +41,13 @@ final class ScheduledExportRunner {
         }
     }
 
-    private static void runLocked(Context context, String profileId) {
+    private static void runLocked(Context context, String profileId,
+                                  ExportEngine.Cancellation cancellation) {
         if (profileId == null || profileId.trim().isEmpty()) {
+            return;
+        }
+        if (cancellation != null && cancellation.isCancelled()) {
+            DiagLog.info("Scheduled export cancelled before start");
             return;
         }
         ProfileStore store = new ProfileStore(context);
@@ -61,7 +70,11 @@ final class ScheduledExportRunner {
         }
         DiagLog.info("Scheduled export start: profile=" + profileId
                 + ", from=" + TimeUtil.display(from) + ", to=" + TimeUtil.display(to));
-        ExportEngine.Result result = ExportEngine.run(profile, from, to, null);
+        ExportEngine.Result result = ExportEngine.run(profile, from, to, null, cancellation);
+        if (result.cancelled) {
+            DiagLog.info("Scheduled export cancelled; schedule remains active");
+            return;
+        }
         if (result.empty) {
             DiagLog.info("Scheduled export: no data for period");
             clearFailures(context, profileId);
