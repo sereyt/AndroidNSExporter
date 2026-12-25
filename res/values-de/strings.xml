@@ -281,4 +281,5 @@
     <string name="schedule_notification_paused_text">Profil "%1$s" nach drei Fehlern gestoppt: %2$s</string>
     <string name="core_export_schedule_interval_range">Das Zeitplan-Intervall muss zwischen 15 und 1440 Minuten liegen</string>
     <string name="edit_schedule_note_first_run">Wenn noch kein Export vorhanden ist, exportiert der erste automatische Lauf die letzten 24 Stunden.</string>
+    <string name="core_export_cancelled">Export abgebrochen</string>
 </resources>

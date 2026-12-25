@@ -47,7 +47,7 @@ public class ScheduledExportJobService extends JobService {
                     } catch (Throwable e) {
                         DiagLog.error("Scheduled export job failed", e);
                     } finally {
-                        cancelledJobs.remove(jobId);
+                        cancelledJobs.remove(jobId, cancelled);
                         jobFinished(params, false);
                     }
                 }

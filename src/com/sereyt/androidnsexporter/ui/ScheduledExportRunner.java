@@ -21,10 +21,6 @@ final class ScheduledExportRunner {
     private ScheduledExportRunner() {
     }
 
-    static void run(Context context, String profileId) {
-        run(context, profileId, null);
-    }
-
     static void run(Context context, String profileId, ExportEngine.Cancellation cancellation) {
         if (!ExportGate.tryAcquire()) {
             DiagLog.info("Scheduled export skipped: another export is running");

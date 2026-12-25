@@ -281,4 +281,5 @@
     <string name="schedule_notification_paused_text">Профіль «%1$s» зупинено після трьох помилок: %2$s</string>
     <string name="core_export_schedule_interval_range">Інтервал розкладу має бути від 15 до 1440 хвилин</string>
     <string name="edit_schedule_note_first_run">Якщо попереднього експорту ще не було, перший автозапуск експортує останні 24 години.</string>
+    <string name="core_export_cancelled">Експорт скасовано</string>
 </resources>

@@ -281,4 +281,5 @@
     <string name="schedule_notification_paused_text">Profile "%1$s" stopped after three errors: %2$s</string>
     <string name="core_export_schedule_interval_range">Schedule interval must be between 15 and 1440 minutes</string>
     <string name="edit_schedule_note_first_run">If there is no previous export, the first automatic run exports the last 24 hours.</string>
+    <string name="core_export_cancelled">Export cancelled</string>
 </resources>

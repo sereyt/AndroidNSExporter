@@ -42,7 +42,7 @@ jobs:
             src/com/sereyt/androidnsexporter/data/SettingsTransfer.java \
             tools/CoreSmokeTest.java tools/DiagLogSmokeTest.java \
             tools/SettingsTransferSmokeTest.java tools/ValidationSmokeTest.java \
-            tools/PureLogicSmokeTest.java
+            tools/PureLogicSmokeTest.java tools/CancellationSmokeTest.java
 
       - name: Run JVM tests against the local mock
         run: |
@@ -57,6 +57,7 @@ jobs:
           java -cp /tmp/nstest:tools/lib/json-20240303.jar DiagLogSmokeTest
           java -cp /tmp/nstest:tools/lib/json-20240303.jar com.sereyt.androidnsexporter.data.SettingsTransferSmokeTest
           java -cp /tmp/nstest:tools/lib/json-20240303.jar PureLogicSmokeTest
+          java -cp /tmp/nstest:tools/lib/json-20240303.jar CancellationSmokeTest
           java -cp /tmp/nstest:tools/lib/json-20240303.jar ValidationSmokeTest
 
       - name: Run JWT refresh test

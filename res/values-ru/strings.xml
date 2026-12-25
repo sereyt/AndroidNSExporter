@@ -281,4 +281,5 @@
     <string name="schedule_notification_paused_text">Профиль «%1$s» остановлен после трёх ошибок: %2$s</string>
     <string name="core_export_schedule_interval_range">Интервал расписания должен быть от 15 до 1440 минут</string>
     <string name="edit_schedule_note_first_run">Если предыдущего экспорта ещё не было, первый автозапуск экспортирует последние 24 часа.</string>
+    <string name="core_export_cancelled">Экспорт отменён</string>
 </resources>
