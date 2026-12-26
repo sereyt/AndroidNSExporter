@@ -78,20 +78,18 @@ final class ScheduledExportRunner {
             return;
         }
         if (result.success) {
-            ProfileStore latestStore = new ProfileStore(context);
-            Profile latest = latestStore.findById(profileId);
-            if (latest != null) {
-                latest.lastExportToMillis = to;
-                latest.scheduleFailureCount = 0;
-                try {
-                    latestStore.addOrUpdate(latest);
-                    ScheduledExportNotifier.clear(context, profileId);
-                    DiagLog.info("Scheduled export success; cursor=" + to);
-                } catch (Exception e) {
-                    DiagLog.error("Scheduled export cursor save failed", e);
-                    ScheduledExportNotifier.notifyError(context, profileId, latest.name,
-                            "Could not save export cursor");
+            try {
+                Profile updated = new ProfileStore(context).recordScheduleSuccess(profileId, to);
+                if (updated == null) {
+                    DiagLog.error("Scheduled export cursor save failed: profile missing");
+                    return;
                 }
+                ScheduledExportNotifier.clear(context, profileId);
+                DiagLog.info("Scheduled export success; cursor=" + to);
+            } catch (Exception e) {
+                DiagLog.error("Scheduled export cursor save failed", e);
+                ScheduledExportNotifier.notifyError(context, profileId, profile.name,
+                        "Could not save export cursor");
             }
             return;
         }
@@ -129,48 +127,35 @@ final class ScheduledExportRunner {
     }
 
     private static void clearFailures(Context context, String profileId) {
-        ProfileStore store = new ProfileStore(context);
-        Profile latest = store.findById(profileId);
-        if (latest == null || latest.scheduleFailureCount == 0) {
-            return;
-        }
-        latest.scheduleFailureCount = 0;
         try {
-            store.addOrUpdate(latest);
+            new ProfileStore(context).clearScheduleFailures(profileId);
         } catch (Exception e) {
             DiagLog.error("Scheduled export failure count save failed", e);
         }
     }
 
     private static void recordFailure(Context context, String profileId, String message) {
-        ProfileStore store = new ProfileStore(context);
-        Profile latest = store.findById(profileId);
-        if (latest == null || !latest.scheduleEnabled) {
+        Profile latest;
+        try {
+            latest = new ProfileStore(context).recordScheduleFailure(profileId, MAX_FAILURES);
+        } catch (Exception e) {
+            DiagLog.error("Scheduled export failure count save failed", e);
             return;
         }
-        latest.scheduleFailureCount++;
-        if (latest.scheduleFailureCount >= MAX_FAILURES) {
-            latest.scheduleEnabled = false;
-            latest.scheduleFailureCount = 0;
-            try {
-                store.addOrUpdate(latest);
-            } catch (Exception e) {
-                DiagLog.error("Scheduled export pause save failed", e);
-            }
+        if (latest == null) {
+            return;
+        }
+        if (!latest.scheduleEnabled) {
             DiagLog.error("Scheduled export paused after " + MAX_FAILURES + " failures: " + message);
             ScheduledExportScheduler.sync(context);
             ScheduledExportNotifier.notifyPaused(context, profileId, latest.name, message);
             return;
         }
-        try {
-            store.addOrUpdate(latest);
-        } catch (Exception e) {
-            DiagLog.error("Scheduled export failure count save failed", e);
-        }
         ScheduledExportNotifier.notifyError(context, profileId, latest.name, message);
     }
 
     private static void registerSecrets(Profile p) {
+        DiagLog.registerSecret(p.name);
         DiagLog.registerSecret(p.nsApiToken);
         DiagLog.registerSecret(p.nsApiSecret);
         DiagLog.registerSecret(p.lvUsername);

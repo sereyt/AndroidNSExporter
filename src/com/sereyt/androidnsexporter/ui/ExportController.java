@@ -149,11 +149,9 @@ public final class ExportController {
                     });
             if (exportResult.success) {
                 try {
-                    ProfileStore appStore = new ProfileStore(context);
-                    Profile latest = appStore.findById(profile.id);
+                    Profile latest = new ProfileStore(context)
+                            .setLastExportToMillis(profile.id, exportTo);
                     if (latest != null) {
-                        latest.lastExportToMillis = exportTo;
-                        appStore.addOrUpdate(latest);
                         DiagLog.info("Export cursor saved for profile " + profile.id);
                     }
                 } catch (Exception e) {

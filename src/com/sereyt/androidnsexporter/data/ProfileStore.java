@@ -23,6 +23,7 @@ import java.util.List;
 public class ProfileStore {
 
     private static final String FILE_NAME = "profiles.json";
+    private static final Object LOCK = new Object();
 
     private final Context context;
     private final List<Profile> profiles = new ArrayList<>();
@@ -35,6 +36,15 @@ public class ProfileStore {
     }
 
     private void load() {
+        synchronized (LOCK) {
+            profiles.clear();
+            currentId = "";
+            loadError = "";
+            loadLocked();
+        }
+    }
+
+    private void loadLocked() {
         File file = new File(context.getFilesDir(), FILE_NAME);
         if (!file.exists()) {
             return;
@@ -112,21 +122,30 @@ public class ProfileStore {
     }
 
     public void setCurrent(String id) throws IOException {
-        if (findById(id) == null) {
-            throw new IOException(Messages.get("store_profile_not_found", "Profile not found"));
+        synchronized (LOCK) {
+            load();
+            if (findById(id) == null) {
+                throw new IOException(Messages.get("store_profile_not_found", "Profile not found"));
+            }
+            currentId = id;
+            save();
         }
-        currentId = id;
-        save();
     }
 
     public void addOrUpdate(Profile profile) throws IOException {
-        if (profile == null) {
-            throw new IOException(Messages.get("store_empty_profile", "Empty profile"));
-        }
-        if (profile.id == null || profile.id.isEmpty()) {
-            profile.id = Profile.newProfile().id;
-        }
-        boolean found = false;
+        synchronized (LOCK) {
+            load();
+            if (profile == null) {
+                throw new IOException(Messages.get("store_empty_profile", "Empty profile"));
+            }
+            if (profile.id == null || profile.id.isEmpty()) {
+                profile.id = Profile.newProfile().id;
+            }
+            Profile existing = findById(profile.id);
+            if (existing != null && profile.lastExportToMillis < existing.lastExportToMillis) {
+                profile.lastExportToMillis = existing.lastExportToMillis;
+            }
+            boolean found = false;
         for (int i = 0; i < profiles.size(); i++) {
             if (profiles.get(i).id.equals(profile.id)) {
                 profiles.set(i, profile);
@@ -137,22 +156,92 @@ public class ProfileStore {
         if (!found) {
             profiles.add(profile);
         }
-        if (currentId.isEmpty() || findById(currentId) == null) {
-            currentId = profile.id;
+            if (currentId.isEmpty() || findById(currentId) == null) {
+                currentId = profile.id;
+            }
+            save();
         }
-        save();
     }
 
     public void delete(String id) throws IOException {
-        for (int i = profiles.size() - 1; i >= 0; i--) {
-            if (profiles.get(i).id.equals(id)) {
-                profiles.remove(i);
+        synchronized (LOCK) {
+            load();
+            for (int i = profiles.size() - 1; i >= 0; i--) {
+                if (profiles.get(i).id.equals(id)) {
+                    profiles.remove(i);
+                }
             }
+            if (id != null && id.equals(currentId)) {
+                currentId = profiles.isEmpty() ? "" : profiles.get(0).id;
+            }
+            save();
         }
-        if (id != null && id.equals(currentId)) {
-            currentId = profiles.isEmpty() ? "" : profiles.get(0).id;
+    }
+
+    /** Updates only the export cursor without touching user-edited fields. */
+    public Profile setLastExportToMillis(String id, long value) throws IOException {
+        synchronized (LOCK) {
+            load();
+            Profile profile = findById(id);
+            if (profile == null) {
+                return null;
+            }
+            profile.lastExportToMillis = value;
+            save();
+            return profile;
         }
-        save();
+    }
+
+    /** Updates the cursor and clears the schedule failure counter. */
+    public Profile recordScheduleSuccess(String id, long cursor) throws IOException {
+        synchronized (LOCK) {
+            load();
+            Profile profile = findById(id);
+            if (profile == null) {
+                return null;
+            }
+            profile.lastExportToMillis = cursor;
+            profile.scheduleFailureCount = 0;
+            save();
+            return profile;
+        }
+    }
+
+    public Profile clearScheduleFailures(String id) throws IOException {
+        synchronized (LOCK) {
+            load();
+            Profile profile = findById(id);
+            if (profile == null) {
+                return null;
+            }
+            if (profile.scheduleFailureCount != 0) {
+                profile.scheduleFailureCount = 0;
+                save();
+            }
+            return profile;
+        }
+    }
+
+    /**
+     * Atomically records a permanent scheduled failure. Returns null when the
+     * profile is missing or the schedule is already disabled. The returned
+     * profile has scheduleEnabled=false when the pause threshold was reached.
+     */
+    public Profile recordScheduleFailure(String id, int maxFailures) throws IOException {
+        synchronized (LOCK) {
+            load();
+            Profile profile = findById(id);
+            if (profile == null || !profile.scheduleEnabled) {
+                return null;
+            }
+            profile.scheduleFailureCount++;
+            if (profile.scheduleFailureCount >= maxFailures) {
+                profile.scheduleEnabled = false;
+                profile.scheduleFailureCount = 0;
+            }
+            save();
+            return profile;
+        }
     }
 
     public boolean nameTaken(String name, String exceptId) {
@@ -172,6 +261,12 @@ public class ProfileStore {
     }
 
     private void save() throws IOException {
+        synchronized (LOCK) {
+            saveLocked();
+        }
+    }
+
+    private void saveLocked() throws IOException {
         JSONObject root = new JSONObject();
         try {
             root.put("currentProfileId", currentId == null ? "" : currentId);

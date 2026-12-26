@@ -714,6 +714,7 @@ public class ProfileEditActivity extends ThemedActivity {
         if (p == null) {
             return;
         }
+        DiagLog.registerSecret(p.name);
         DiagLog.registerSecret(p.nsApiToken);
         DiagLog.registerSecret(p.nsApiSecret);
         DiagLog.registerSecret(p.lvUsername);
